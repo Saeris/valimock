@@ -57,38 +57,41 @@ describe(`mockNumber`, () => {
           fc.integer({ min: -100, max: 100 }),
           fc.integer({ min: 0, max: 100 })
         )
-        .map(([lo, range]) => {
-          return v.pipe(
-            v.number(),
-            v.minValue(lo),
-            v.maxValue(lo + range)
-          ) as unknown as v.GenericSchema<number>;
-        }),
+        .map(
+          ([lo, range]) =>
+            v.pipe(
+              v.number(),
+              v.minValue(lo),
+              v.maxValue(lo + range)
+            ) as unknown as v.GenericSchema<number>
+        ),
       fc
         .tuple(
           fc.integer({ min: -100, max: 100 }),
           fc.integer({ min: 2, max: 100 })
         )
-        .map(([lo, range]) => {
-          return v.pipe(
-            v.number(),
-            v.gtValue(lo),
-            v.ltValue(lo + range)
-          ) as unknown as v.GenericSchema<number>;
-        }),
+        .map(
+          ([lo, range]) =>
+            v.pipe(
+              v.number(),
+              v.gtValue(lo),
+              v.ltValue(lo + range)
+            ) as unknown as v.GenericSchema<number>
+        ),
       fc
         .tuple(
           fc.integer({ min: -100, max: 100 }),
           fc.integer({ min: 1, max: 100 })
         )
-        .map(([lo, range]) => {
-          return v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(lo),
-            v.maxValue(lo + range)
-          ) as unknown as v.GenericSchema<number>;
-        }),
+        .map(
+          ([lo, range]) =>
+            v.pipe(
+              v.number(),
+              v.integer(),
+              v.minValue(lo),
+              v.maxValue(lo + range)
+            ) as unknown as v.GenericSchema<number>
+        ),
       fc
         .tuple(
           fc.integer({ min: 2, max: 25 }),
@@ -99,15 +102,16 @@ describe(`mockNumber`, () => {
           ([factor, lo, range]) =>
             Math.floor((lo + range) / factor) >= Math.ceil(lo / factor)
         )
-        .map(([factor, lo, range]) => {
-          return v.pipe(
-            v.number(),
-            v.integer(),
-            v.multipleOf(factor),
-            v.minValue(lo),
-            v.maxValue(lo + range)
-          ) as unknown as v.GenericSchema<number>;
-        }),
+        .map(
+          ([factor, lo, range]) =>
+            v.pipe(
+              v.number(),
+              v.integer(),
+              v.multipleOf(factor),
+              v.minValue(lo),
+              v.maxValue(lo + range)
+            ) as unknown as v.GenericSchema<number>
+        ),
       fc
         .integer({ min: -1000, max: 1000 })
         .map(
@@ -139,10 +143,7 @@ describe(`mockNumber`, () => {
             v.maxValue(hi) as NumberPipeItem,
             v.notValue(forbidden) as NumberPipeItem
           ];
-          return v.pipe(
-            v.number(),
-            ...items
-          ) as unknown as v.GenericSchema<number>;
+          return v.pipe(v.number(), ...items);
         }),
       fc
         .array(fc.integer({ min: -10, max: 10 }), {
@@ -156,10 +157,7 @@ describe(`mockNumber`, () => {
             v.maxValue(100) as NumberPipeItem,
             v.notValues(arr) as NumberPipeItem
           ];
-          return v.pipe(
-            v.number(),
-            ...items
-          ) as unknown as v.GenericSchema<number>;
+          return v.pipe(v.number(), ...items);
         })
     );
 

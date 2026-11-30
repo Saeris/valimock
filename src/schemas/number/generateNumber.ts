@@ -53,8 +53,9 @@ export const generateNumber = (
   };
 
   walkPipe(schema, ctx, numberActionHandlers, (type) => {
-    if (!knownNumberActionTypes.has(type))
+    if (!knownNumberActionTypes.has(type)) {
       ctx.warnings.push(unhandledValidation(`number`, type));
+    }
   });
   resolveBounds(ctx);
 

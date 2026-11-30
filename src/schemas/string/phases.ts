@@ -125,7 +125,7 @@ export const enforce = (value: string, ctx: StringContext): string => {
     out = ctx.startsWith + out;
   }
   if (ctx.endsWith !== undefined && !out.endsWith(ctx.endsWith)) {
-    out = out + ctx.endsWith;
+    out += ctx.endsWith;
   }
   for (const required of ctx.includes) {
     if (!out.includes(required)) out += required;
@@ -150,16 +150,19 @@ export const enforce = (value: string, ctx: StringContext): string => {
 
 /** True iff `value` satisfies every constraint encoded in `ctx`. */
 export const satisfies = (value: string, ctx: StringContext): boolean => {
-  if (value.length < ctx.bounds.min || value.length > ctx.bounds.max)
+  if (value.length < ctx.bounds.min || value.length > ctx.bounds.max) {
     return false;
+  }
   if (ctx.forbiddenLengths.has(value.length)) return false;
   if (ctx.forbiddenValues.has(value)) return false;
   if (ctx.regex && !ctx.regex.test(value)) return false;
-  if (ctx.startsWith !== undefined && !value.startsWith(ctx.startsWith))
+  if (ctx.startsWith !== undefined && !value.startsWith(ctx.startsWith)) {
     return false;
+  }
   if (ctx.endsWith !== undefined && !value.endsWith(ctx.endsWith)) return false;
-  for (const required of ctx.includes)
+  for (const required of ctx.includes) {
     if (!value.includes(required)) return false;
+  }
   for (const banned of ctx.excludes) if (value.includes(banned)) return false;
   if (ctx.wordCountSet) {
     const count = countWords(value);

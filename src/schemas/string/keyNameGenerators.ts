@@ -108,7 +108,7 @@ const getDiscoveryCache = (faker: Faker): Map<string, DiscoveredFn | null> => {
 };
 
 const discover = (lower: string, faker: Faker): DiscoveredFn | undefined => {
-  const compact = lower.replace(/_|-/g, ``);
+  const compact = lower.replaceAll(/_|-/g, ``);
   for (const section of Object.values(faker)) {
     if (!isFakerSection(section)) continue;
     for (const [fnKey, fn] of Object.entries(section)) {
@@ -165,7 +165,7 @@ export const findFakerForKeyName = (
     const mapped = mockeryMapper(keyName, faker);
     if (mapped) {
       onDeprecatedMapper?.();
-      return mapped as DiscoveredFn;
+      return mapped;
     }
   }
   const lower = keyName.toLowerCase();

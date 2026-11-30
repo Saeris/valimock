@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = resolve(fileURLToPath(import.meta.url), `../..`);
+const repoRoot = resolve(import.meta.filename, `../..`);
 const profilesDir = join(repoRoot, `profiles`);
 
 if (!existsSync(profilesDir)) mkdirSync(profilesDir);

@@ -81,7 +81,7 @@ describe(`mockIntersect`, () => {
             return v.object(shape);
           })
           .filter((opt) => Object.keys(opt.entries).length > 0);
-        return v.intersect(options as never) as unknown as v.GenericSchema;
+        return v.intersect(options as never);
       })
       .filter((schema) => {
         // After the disjoint-keys filter some options may have collapsed to
@@ -160,7 +160,7 @@ describe(`mockIntersect`, () => {
       const schema = v.intersect([v.string(), v.string()]);
       const { mock, warnings } = captureWarnings();
       const result = mock(schema);
-      expect(typeof result).toBe(`string`);
+      expect(result).toBeTypeOf(`string`);
       let sawWarning = false;
       for (let i = 0; i < 30; i++) {
         mock(schema);

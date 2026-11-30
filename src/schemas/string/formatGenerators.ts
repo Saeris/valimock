@@ -110,8 +110,9 @@ export const formatGenerators: Record<string, (ctx: StringContext) => string> =
         () => ctx.faker.finance.bic(),
         (v) => !/^.{6}00/.test(v) && withinBounds(v, ctx)
       );
-      if (!/^.{6}00/.test(candidate) && withinBounds(candidate, ctx))
+      if (!/^.{6}00/.test(candidate) && withinBounds(candidate, ctx)) {
         return candidate;
+      }
       // Synthesized fallback: 6 uppercase letters + 2 non-"00" alphanumerics + optional 3 alphanumerics.
       const len = Math.min(
         11,
@@ -148,7 +149,7 @@ export const formatGenerators: Record<string, (ctx: StringContext) => string> =
             .creditCardNumber({
               issuer: ctx.faker.helpers.arrayElement(allIssuers)
             })
-            .replace(/[-\s]/g, ``),
+            .replaceAll(/[-\s]/g, ``),
         (v) => withinBounds(v, ctx)
       );
     },
@@ -243,7 +244,7 @@ export const formatGenerators: Record<string, (ctx: StringContext) => string> =
       // Faker's `phone.imei()` returns the dashed form. Pick the form that fits
       // the bounds; Luhn checksum is preserved when we strip dashes.
       const dashed = ctx.faker.phone.imei();
-      const undashed = dashed.replace(/-/g, ``);
+      const undashed = dashed.replaceAll(`-`, ``);
       if (withinBounds(dashed, ctx)) return dashed;
       if (withinBounds(undashed, ctx)) return undashed;
       return dashed;
@@ -348,8 +349,9 @@ export const formatGenerators: Record<string, (ctx: StringContext) => string> =
               min: Math.max(1, ctx.bounds.min),
               max: Math.max(1, Math.min(64, ctx.bounds.max))
             });
-      if (target <= 0)
+      if (target <= 0) {
         return ctx.faker.string.alphanumeric({ length: 1, casing: `lower` });
+      }
       // Choose a word count that fits the target. Each separator is 1 char; each
       // chunk is at least 1 char. So with N chunks we have N-1 separators and
       // need target - (N-1) chars distributed across N chunks (each >= 1).
@@ -427,7 +429,8 @@ export const formatGenerators: Record<string, (ctx: StringContext) => string> =
     iso_week: (ctx) => {
       const d = ctx.faker.date.recent();
       const week = Math.ceil(
-        ((d.getTime() - new Date(d.getFullYear(), 0, 1).getTime()) / 86400000 +
+        ((d.getTime() - new Date(d.getFullYear(), 0, 1).getTime()) /
+          86_400_000 +
           1) /
           7
       );

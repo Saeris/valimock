@@ -38,22 +38,24 @@ describe(`mockBigint`, () => {
       fc.constant(v.bigint()),
       fc
         .tuple(bigintArb, fc.bigInt({ min: 0n, max: 1_000_000n }))
-        .map(([lo, range]) => {
-          return v.pipe(
-            v.bigint(),
-            v.minValue(lo),
-            v.maxValue(lo + range)
-          ) as unknown as v.GenericSchema<bigint>;
-        }),
+        .map(
+          ([lo, range]) =>
+            v.pipe(
+              v.bigint(),
+              v.minValue(lo),
+              v.maxValue(lo + range)
+            ) as unknown as v.GenericSchema<bigint>
+        ),
       fc
         .tuple(bigintArb, fc.bigInt({ min: 2n, max: 1_000_000n }))
-        .map(([lo, range]) => {
-          return v.pipe(
-            v.bigint(),
-            v.gtValue(lo),
-            v.ltValue(lo + range)
-          ) as unknown as v.GenericSchema<bigint>;
-        }),
+        .map(
+          ([lo, range]) =>
+            v.pipe(
+              v.bigint(),
+              v.gtValue(lo),
+              v.ltValue(lo + range)
+            ) as unknown as v.GenericSchema<bigint>
+        ),
       bigintArb.map(
         (n) =>
           v.pipe(v.bigint(), v.value(n)) as unknown as v.GenericSchema<bigint>

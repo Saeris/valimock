@@ -13,13 +13,14 @@ const blobSchemaArb: fc.Arbitrary<v.GenericSchema<Blob>> = fc.oneof(
   // Size bounds.
   fc
     .tuple(fc.nat({ max: 256 }), fc.integer({ min: 1, max: 512 }))
-    .map(([lo, range]) => {
-      return v.pipe(
-        v.blob(),
-        v.minSize(lo),
-        v.maxSize(lo + range)
-      ) as unknown as v.GenericSchema<Blob>;
-    }),
+    .map(
+      ([lo, range]) =>
+        v.pipe(
+          v.blob(),
+          v.minSize(lo),
+          v.maxSize(lo + range)
+        ) as unknown as v.GenericSchema<Blob>
+    ),
 
   // Exact size.
   fc
@@ -53,13 +54,14 @@ const blobSchemaArb: fc.Arbitrary<v.GenericSchema<Blob>> = fc.oneof(
       fc.integer({ min: 32, max: 256 }),
       fc.constantFrom(`image/png`, `application/pdf`)
     )
-    .map(([sz, mt]) => {
-      return v.pipe(
-        v.blob(),
-        v.size(sz),
-        v.mimeType([mt]) as BlobPipeItem
-      ) as unknown as v.GenericSchema<Blob>;
-    })
+    .map(
+      ([sz, mt]) =>
+        v.pipe(
+          v.blob(),
+          v.size(sz),
+          v.mimeType([mt]) as BlobPipeItem
+        ) as unknown as v.GenericSchema<Blob>
+    )
 );
 
 describe(`mockBlob`, () => {

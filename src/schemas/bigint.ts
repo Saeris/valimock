@@ -48,16 +48,18 @@ const handlers = {
     action: v.GenericPipeItem | v.GenericPipeItemAsync
   ): void => {
     const b = readBigint(action);
-    if (b !== undefined)
+    if (b !== undefined) {
       ctx.min = ctx.min === undefined ? b : ctx.min > b ? ctx.min : b;
+    }
   },
   max_value: (
     ctx: BigintContext,
     action: v.GenericPipeItem | v.GenericPipeItemAsync
   ): void => {
     const b = readBigint(action);
-    if (b !== undefined)
+    if (b !== undefined) {
       ctx.max = ctx.max === undefined ? b : ctx.max < b ? ctx.max : b;
+    }
   },
   gt_value: (
     ctx: BigintContext,
@@ -96,7 +98,8 @@ export const generateBigint = (
   );
 
   if (ctx.exactValue !== undefined) return ctx.exactValue;
-  if (ctx.allowedValues && ctx.allowedValues.length > 0)
+  if (ctx.allowedValues && ctx.allowedValues.length > 0) {
     return options.faker.helpers.arrayElement(ctx.allowedValues);
+  }
   return options.faker.number.bigInt({ min: ctx.min, max: ctx.max });
 };

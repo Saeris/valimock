@@ -15,7 +15,7 @@ describe(`mockBoolean`, () => {
     const schema = v.boolean();
     for (let i = 0; i < 30; i++) {
       const result = mock(schema);
-      expect(typeof result).toBe(`boolean`);
+      expect(result).toBeTypeOf(`boolean`);
       expect(v.parse(schema, result)).toBe(result);
     }
   });
@@ -51,7 +51,7 @@ describe(`mockRequired family (non_nullable / non_nullish / non_optional)`, () =
     for (let i = 0; i < 30; i++) {
       const result = mock(schema);
       expect(result).not.toBeNull();
-      expect(typeof result).toBe(`string`);
+      expect(result).toBeTypeOf(`string`);
       expect(v.parse(schema, result)).toBe(result);
     }
   });
@@ -62,7 +62,7 @@ describe(`mockRequired family (non_nullable / non_nullish / non_optional)`, () =
       const result = mock(schema);
       expect(result).not.toBeNull();
       expect(result).not.toBeUndefined();
-      expect(typeof result).toBe(`number`);
+      expect(result).toBeTypeOf(`number`);
       expect(v.parse(schema, result)).toBe(result);
     }
   });
@@ -72,7 +72,7 @@ describe(`mockRequired family (non_nullable / non_nullish / non_optional)`, () =
     for (let i = 0; i < 30; i++) {
       const result = mock(schema);
       expect(result).not.toBeUndefined();
-      expect(typeof result).toBe(`string`);
+      expect(result).toBeTypeOf(`string`);
       expect(v.parse(schema, result)).toBe(result);
     }
   });

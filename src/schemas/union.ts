@@ -88,12 +88,14 @@ const structurallyEqual = (a: unknown, b: unknown): boolean => {
   if (a === b) return true;
   if (a === null || b === null) return a === b;
   if (typeof a !== typeof b) return false;
-  if (a instanceof Date && b instanceof Date)
+  if (a instanceof Date && b instanceof Date) {
     return a.getTime() === b.getTime();
+  }
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++)
+    for (let i = 0; i < a.length; i++) {
       if (!structurallyEqual(a[i], b[i])) return false;
+    }
     return true;
   }
   if (isObject(a) && isObject(b)) {

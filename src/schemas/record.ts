@@ -31,7 +31,7 @@ export const generateRecord = (
 ): Record<number | string | symbol, unknown> => {
   const result: Record<number | string | symbol, unknown> = {};
   for (let i = 0; i < options.entriesLength; i++) {
-    const key = options.mockItem(schema.key as v.GenericSchema);
+    const key = options.mockItem(schema.key);
     // A record key schema mocks to a property key by definition; guard at
     // runtime so the index access needs no assertion (and a misbehaving key
     // schema is skipped rather than producing an invalid key).
@@ -39,11 +39,10 @@ export const generateRecord = (
       typeof key !== `number` &&
       typeof key !== `string` &&
       typeof key !== `symbol`
-    )
+    ) {
       continue;
-    result[key] = options.mockItem(
-      schema.value as v.GenericSchema | v.GenericSchemaAsync
-    );
+    }
+    result[key] = options.mockItem(schema.value);
   }
   return result;
 };

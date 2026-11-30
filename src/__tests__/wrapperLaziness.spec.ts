@@ -129,7 +129,7 @@ describe(`wrapper handlers are lazy`, () => {
     const recursive: v.GenericSchema<Node> = v.object({
       id: v.string(),
       child: v.nullish(v.lazy(() => recursive))
-    }) as unknown as v.GenericSchema<Node>;
+    });
 
     const mock = new Valimock({ onWarn: () => {} }).mock;
     // The test passes as long as this doesn't blow the call stack or
@@ -138,7 +138,7 @@ describe(`wrapper handlers are lazy`, () => {
     // times out.
     for (let i = 0; i < 100; i++) {
       const result = mock(recursive);
-      expect(typeof result.id).toBe(`string`);
+      expect(result.id).toBeTypeOf(`string`);
     }
   });
 });

@@ -37,14 +37,12 @@ export const generateObject = (
   // `Object.fromEntries` defines the properties, which stays fast to 128.
   const entries: Array<[string, unknown]> = [];
   for (const [key, value] of Object.entries(schema.entries)) {
-    const mocked = options.mockItem(
-      value as v.GenericSchema | v.GenericSchemaAsync,
-      key
-    );
+    const mocked = options.mockItem(value, key);
     // Skip exact_optional keys whose mock value is undefined — the absence
     // of the key is the canonical "this optional wasn't provided" form.
-    if (v.isOfType(`exact_optional`, value) && typeof mocked === `undefined`)
+    if (v.isOfType(`exact_optional`, value) && typeof mocked === `undefined`) {
       continue;
+    }
     entries.push([key, mocked]);
   }
   return Object.fromEntries(entries);

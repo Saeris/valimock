@@ -1,4 +1,4 @@
-import { test, describe } from "vite-plus/test";
+import { describe, it } from "vite-plus/test";
 import { Valimock } from "../Valimock.js";
 import { channelLikeSchema } from "./fixtures/index.js";
 
@@ -14,7 +14,7 @@ describe(`mock(channelLikeSchema)`, () => {
 
   {
     const _benchName = `default options`;
-    test(_benchName, async ({ bench }) => {
+    it(_benchName, async ({ bench }) => {
       await bench(_benchName, () => {
         m.mock(channelLikeSchema);
       }).run();

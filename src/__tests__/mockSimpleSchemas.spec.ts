@@ -69,7 +69,7 @@ describe(`mockSimpleSchemas`, () => {
     fc.assert(
       fc.property(fc.nat(), () => {
         const result = mock(schema);
-        expect(typeof result).toBe(`symbol`);
+        expect(result).toBeTypeOf(`symbol`);
         expect(v.parse(schema, result)).toBe(result);
       }),
       { numRuns: 50 }
@@ -81,7 +81,7 @@ describe(`mockSimpleSchemas`, () => {
     fc.assert(
       fc.property(fc.nat(), () => {
         const result = mock(schema);
-        expect(typeof result).toBe(`function`);
+        expect(result).toBeTypeOf(`function`);
         expect(v.parse(schema, result)).toBe(result);
       }),
       { numRuns: 50 }
@@ -163,7 +163,7 @@ describe(`mockSimpleSchemas`, () => {
     const nodeSchema: v.GenericSchema<Node> = v.object({
       value: v.string(),
       next: v.optional(v.lazy(() => nodeSchema))
-    }) as unknown as v.GenericSchema<Node>;
+    });
     for (let i = 0; i < 20; i++) {
       const result = mock(nodeSchema);
       expect(v.parse(nodeSchema, result)).toEqual(result);

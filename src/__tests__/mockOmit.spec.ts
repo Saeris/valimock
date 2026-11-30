@@ -18,7 +18,7 @@ describe(`mockOmit`, () => {
           ]),
           postalCode: v.pipe(
             v.number(),
-            v.maxValue(99999),
+            v.maxValue(99_999),
             v.integer(),
             v.minValue(0)
           )
@@ -45,7 +45,7 @@ describe(`mockOmit`, () => {
           ]),
           postalCode: v.pipeAsync(
             v.number(),
-            v.maxValue(99999),
+            v.maxValue(99_999),
             v.integer(),
             v.minValue(0)
           )

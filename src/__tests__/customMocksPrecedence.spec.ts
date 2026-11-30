@@ -39,6 +39,6 @@ describe(`customMocks precedence`, () => {
       customMocks: { custom: () => `irrelevant` }
     }).mock;
     const result = m(v.boolean());
-    expect(typeof result).toBe(`boolean`);
+    expect(result).toBeTypeOf(`boolean`);
   });
 });
