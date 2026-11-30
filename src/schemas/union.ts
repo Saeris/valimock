@@ -38,6 +38,38 @@ export type UnionSchemaInput =
 
 const UNION_RETRY_BUDGET = 8;
 
+/**
+ * Structural equality for parse-output vs mock-output. Plain JSON-shape compare
+ * is enough for the union round-trip check — the values are post-parse so
+ * they're already canonicalised.
+ */
+const structurallyEqual = (a: unknown, b: unknown): boolean => {
+  if (a === b) return true;
+  if (a === null || b === null) return a === b;
+  if (typeof a !== typeof b) return false;
+  if (a instanceof Date && b instanceof Date) {
+    return a.getTime() === b.getTime();
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!structurallyEqual(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  if (isObject(a) && isObject(b)) {
+    const aKeys = Object.keys(a);
+    const bKeys = Object.keys(b);
+    if (aKeys.length !== bKeys.length) return false;
+    for (const k of aKeys) {
+      if (!(k in b)) return false;
+      if (!structurallyEqual(a[k], b[k])) return false;
+    }
+    return true;
+  }
+  return false;
+};
+
 export const generateUnion = (
   schema: UnionSchemaInput,
   options: GenerateUnionOptions
@@ -77,36 +109,4 @@ export const generateUnion = (
       `Returning the last attempted value; consider restructuring as variant() for discriminated cases.`
   );
   return lastResult;
-};
-
-/**
- * Structural equality for parse-output vs mock-output. Plain JSON-shape compare
- * is enough for the union round-trip check — the values are post-parse so
- * they're already canonicalised.
- */
-const structurallyEqual = (a: unknown, b: unknown): boolean => {
-  if (a === b) return true;
-  if (a === null || b === null) return a === b;
-  if (typeof a !== typeof b) return false;
-  if (a instanceof Date && b instanceof Date) {
-    return a.getTime() === b.getTime();
-  }
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) {
-      if (!structurallyEqual(a[i], b[i])) return false;
-    }
-    return true;
-  }
-  if (isObject(a) && isObject(b)) {
-    const aKeys = Object.keys(a);
-    const bKeys = Object.keys(b);
-    if (aKeys.length !== bKeys.length) return false;
-    for (const k of aKeys) {
-      if (!(k in b)) return false;
-      if (!structurallyEqual(a[k], b[k])) return false;
-    }
-    return true;
-  }
-  return false;
 };

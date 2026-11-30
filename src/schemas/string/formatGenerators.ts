@@ -25,6 +25,13 @@ const retryUntil = (
 const withinBounds = (value: string, ctx: StringContext): boolean =>
   value.length >= ctx.bounds.min && value.length <= ctx.bounds.max;
 
+/** Produce an IPv4 octet of exactly `width` characters (1-3). */
+const octetForWidth = (width: number, ctx: StringContext): string => {
+  if (width <= 1) return String(ctx.faker.number.int({ min: 0, max: 9 }));
+  if (width === 2) return String(ctx.faker.number.int({ min: 10, max: 99 }));
+  return String(ctx.faker.number.int({ min: 100, max: 255 }));
+};
+
 /**
  * Synthesize a valid IPv4 sized to fit `ctx.bounds`. Each octet can be 1-3
  * chars (`0`-`255`), so total length is 7 ("1.1.1.1") to 15 ("255.255.255.255").
@@ -48,13 +55,6 @@ const synthesizeIpv4 = (ctx: StringContext): string => {
     octets.push(octetForWidth(w, ctx));
   }
   return octets.join(`.`);
-};
-
-/** Produce an IPv4 octet of exactly `width` characters (1-3). */
-const octetForWidth = (width: number, ctx: StringContext): string => {
-  if (width <= 1) return String(ctx.faker.number.int({ min: 0, max: 9 }));
-  if (width === 2) return String(ctx.faker.number.int({ min: 10, max: 99 }));
-  return String(ctx.faker.number.int({ min: 100, max: 255 }));
 };
 
 /**

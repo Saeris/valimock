@@ -7,6 +7,49 @@ import {
 } from "../../utils/readRequirement.js";
 import type { ActionHandler, StringContext } from "./types.js";
 
+const setFormat =
+  (name: string): ActionHandler =>
+  (ctx: StringContext): void => {
+    ctx.format = name;
+  };
+
+const setLengthExact = (
+  ctx: StringContext,
+  action: v.GenericPipeItem | v.GenericPipeItemAsync
+): void => {
+  const len = readNumber(action);
+  if (len === undefined) return;
+  ctx.bounds = { min: len, max: len };
+};
+
+const setLengthMin = (
+  ctx: StringContext,
+  action: v.GenericPipeItem | v.GenericPipeItemAsync
+): void => {
+  const min = readNumber(action);
+  if (min === undefined) return;
+  ctx.bounds = { min: Math.max(ctx.bounds.min, min), max: ctx.bounds.max };
+  if (ctx.bounds.max < ctx.bounds.min) ctx.bounds.max = ctx.bounds.min;
+};
+
+const setLengthMax = (
+  ctx: StringContext,
+  action: v.GenericPipeItem | v.GenericPipeItemAsync
+): void => {
+  const max = readNumber(action);
+  if (max === undefined) return;
+  ctx.bounds = { min: ctx.bounds.min, max: Math.min(ctx.bounds.max, max) };
+  if (ctx.bounds.min > ctx.bounds.max) ctx.bounds.min = ctx.bounds.max;
+};
+
+const addForbiddenLength = (
+  ctx: StringContext,
+  action: v.GenericPipeItem | v.GenericPipeItemAsync
+): void => {
+  const len = readNumber(action);
+  if (len !== undefined) ctx.forbiddenLengths.add(len);
+};
+
 /**
  * Registry of action handlers keyed by Valibot action `type`.
  *
@@ -170,46 +213,3 @@ export const actionHandlers: Record<string, ActionHandler> = {
 
 /** Returns the set of action types currently handled by the registry. */
 export const knownActionTypes = new Set<string>(Object.keys(actionHandlers));
-
-function setFormat(name: string): ActionHandler {
-  return (ctx: StringContext): void => {
-    ctx.format = name;
-  };
-}
-
-function setLengthExact(
-  ctx: StringContext,
-  action: v.GenericPipeItem | v.GenericPipeItemAsync
-): void {
-  const len = readNumber(action);
-  if (len === undefined) return;
-  ctx.bounds = { min: len, max: len };
-}
-
-function setLengthMin(
-  ctx: StringContext,
-  action: v.GenericPipeItem | v.GenericPipeItemAsync
-): void {
-  const min = readNumber(action);
-  if (min === undefined) return;
-  ctx.bounds = { min: Math.max(ctx.bounds.min, min), max: ctx.bounds.max };
-  if (ctx.bounds.max < ctx.bounds.min) ctx.bounds.max = ctx.bounds.min;
-}
-
-function setLengthMax(
-  ctx: StringContext,
-  action: v.GenericPipeItem | v.GenericPipeItemAsync
-): void {
-  const max = readNumber(action);
-  if (max === undefined) return;
-  ctx.bounds = { min: ctx.bounds.min, max: Math.min(ctx.bounds.max, max) };
-  if (ctx.bounds.min > ctx.bounds.max) ctx.bounds.min = ctx.bounds.max;
-}
-
-function addForbiddenLength(
-  ctx: StringContext,
-  action: v.GenericPipeItem | v.GenericPipeItemAsync
-): void {
-  const len = readNumber(action);
-  if (len !== undefined) ctx.forbiddenLengths.add(len);
-}

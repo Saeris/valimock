@@ -24,6 +24,19 @@ export type NumberSchemaInput = SchemaMaybeWithPipe<
   v.NumberSchema<v.ErrorMessage<v.NumberIssue> | undefined>
 >;
 
+const pickValue = (ctx: NumberContext): number =>
+  ctx.isInteger
+    ? ctx.faker.number.int({ min: ctx.bounds.min, max: ctx.bounds.max })
+    : ctx.faker.number.float({ min: ctx.bounds.min, max: ctx.bounds.max });
+
+const flushWarnings = (
+  ctx: NumberContext,
+  onWarn: ((m: string) => void) | undefined
+): void => {
+  if (!onWarn) return;
+  for (const w of ctx.warnings) onWarn(w);
+};
+
 /**
  * Generate a mock number for a Valibot number schema.
  *
@@ -109,17 +122,4 @@ export const generateNumber = (
   );
   flushWarnings(ctx, options.onWarn);
   return pickValue(ctx);
-};
-
-const pickValue = (ctx: NumberContext): number =>
-  ctx.isInteger
-    ? ctx.faker.number.int({ min: ctx.bounds.min, max: ctx.bounds.max })
-    : ctx.faker.number.float({ min: ctx.bounds.min, max: ctx.bounds.max });
-
-const flushWarnings = (
-  ctx: NumberContext,
-  onWarn: ((m: string) => void) | undefined
-): void => {
-  if (!onWarn) return;
-  for (const w of ctx.warnings) onWarn(w);
 };

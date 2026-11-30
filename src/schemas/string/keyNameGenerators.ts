@@ -107,6 +107,15 @@ const getDiscoveryCache = (faker: Faker): Map<string, DiscoveredFn | null> => {
   return cache;
 };
 
+/**
+ * A Faker namespace section (e.g. `faker.internet`) — a non-null object whose
+ * members we introspect by name. Faker sections are class instances, so this
+ * narrows to a string-keyed record (values stay `unknown`; the caller checks
+ * each member is callable) without asserting.
+ */
+const isFakerSection = (section: unknown): section is Record<string, unknown> =>
+  typeof section === `object` && section !== null;
+
 const discover = (lower: string, faker: Faker): DiscoveredFn | undefined => {
   const compact = lower.replaceAll(/_|-/g, ``);
   for (const section of Object.values(faker)) {
@@ -136,15 +145,6 @@ const discover = (lower: string, faker: Faker): DiscoveredFn | undefined => {
   }
   return undefined;
 };
-
-/**
- * A Faker namespace section (e.g. `faker.internet`) — a non-null object whose
- * members we introspect by name. Faker sections are class instances, so this
- * narrows to a string-keyed record (values stay `unknown`; the caller checks
- * each member is callable) without asserting.
- */
-const isFakerSection = (section: unknown): section is Record<string, unknown> =>
-  typeof section === `object` && section !== null;
 
 /**
  * Last-resort discovery: walk Faker's namespaces looking for a method whose

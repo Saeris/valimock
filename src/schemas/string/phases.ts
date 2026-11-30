@@ -148,6 +148,21 @@ export const enforce = (value: string, ctx: StringContext): string => {
   return out;
 };
 
+/**
+ * Approximate Valibot's `Intl.Segmenter({granularity: "word"})` count using
+ * Intl.Segmenter when available, falling back to a `/\S+/g` match. For our
+ * lorem output the two agree.
+ */
+const countWords = (value: string): number => {
+  if (typeof Intl !== `undefined` && `Segmenter` in Intl) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: `word` });
+    let count = 0;
+    for (const seg of segmenter.segment(value)) if (seg.isWordLike) count++;
+    return count;
+  }
+  return value.match(/\S+/g)?.length ?? 0;
+};
+
 /** True iff `value` satisfies every constraint encoded in `ctx`. */
 export const satisfies = (value: string, ctx: StringContext): boolean => {
   if (value.length < ctx.bounds.min || value.length > ctx.bounds.max) {
@@ -170,21 +185,6 @@ export const satisfies = (value: string, ctx: StringContext): boolean => {
     if (ctx.forbiddenWordCounts.has(count)) return false;
   }
   return true;
-};
-
-/**
- * Approximate Valibot's `Intl.Segmenter({granularity: "word"})` count using
- * Intl.Segmenter when available, falling back to a `/\S+/g` match. For our
- * lorem output the two agree.
- */
-const countWords = (value: string): number => {
-  if (typeof Intl !== `undefined` && `Segmenter` in Intl) {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: `word` });
-    let count = 0;
-    for (const seg of segmenter.segment(value)) if (seg.isWordLike) count++;
-    return count;
-  }
-  return value.match(/\S+/g)?.length ?? 0;
 };
 
 export { ENFORCE_RETRY_BUDGET };
