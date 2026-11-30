@@ -8,6 +8,13 @@
 
 
 
+
+## 1.7.2
+<sub>2026-11-30</sub>
+
+- [#84](https://github.com/Saeris/valimock/pull/84)  *(patch)* Thanks [@Saeris](https://github.com/Saeris)!
+  Fix `seed: 0` being ignored. `mock()` only re-seeded Faker when the seed was truthy, so an instance created with a seed of 0 was left unseeded and its output changed on every run.
+
 ## 1.7.1
 <sub>2026-11-04</sub>
 
