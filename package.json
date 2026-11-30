@@ -1,6 +1,6 @@
 {
   "name": "valimock",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Generate mock data for Valibot schemas using Faker",
   "keywords": [
     "faker",
