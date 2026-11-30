@@ -16,7 +16,7 @@ describe(`customMocks precedence`, () => {
       customMocks: { any: () => undefined }
     }).mock;
     for (let i = 0; i < 10; i++) {
-      const result = m(schema) as { required: string; placeholder: unknown };
+      const result = m(schema);
       expect(result.placeholder).toBeUndefined();
     }
   });

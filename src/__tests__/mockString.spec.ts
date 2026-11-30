@@ -144,6 +144,11 @@ const stringSchemaArb = fc
           items.push(v.empty());
           break;
         }
+        default: {
+          throw new Error(
+            `Unhandled bounds: ${String(bounds satisfies never)}`
+          );
+        }
       }
     }
     const schema: v.GenericSchema<string> =
@@ -464,10 +469,10 @@ describe(`mockString`, () => {
 
   describe(`edge cases — diagnostics`, () => {
     it(`onWarn fires when retry budget is exhausted on impossible constraints`, () => {
-      const { mock, warnings } = captureWarnings();
+      const { mock: warnMock, warnings } = captureWarnings();
       // Inherently unsatisfiable: length(3) + email() (no valid email fits in 3 chars).
       const schema = v.pipe(v.string(), v.email(), v.length(3));
-      mock(schema);
+      warnMock(schema);
       expect(warnings.some((w) => w.includes(`Could not satisfy`))).toBe(true);
     });
   });

@@ -13,12 +13,9 @@ import { applicationLikeSchema } from "./fixtures/index.js";
 describe(`mock(applicationLikeSchema)`, () => {
   const m = new Valimock({ onWarn: () => {} });
 
-  {
-    const _benchName = `default options`;
-    it(_benchName, async ({ bench }) => {
-      await bench(_benchName, () => {
-        m.mock(applicationLikeSchema);
-      }).run();
-    });
-  }
+  it(`default options`, async ({ bench }) => {
+    await bench(`default options`, () => {
+      m.mock(applicationLikeSchema);
+    }).run();
+  });
 });

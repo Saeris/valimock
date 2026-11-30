@@ -12,12 +12,9 @@ import { channelLikeSchema } from "./fixtures/index.js";
 describe(`mock(channelLikeSchema)`, () => {
   const m = new Valimock({ onWarn: () => {} });
 
-  {
-    const _benchName = `default options`;
-    it(_benchName, async ({ bench }) => {
-      await bench(_benchName, () => {
-        m.mock(channelLikeSchema);
-      }).run();
-    });
-  }
+  it(`default options`, async ({ bench }) => {
+    await bench(`default options`, () => {
+      m.mock(channelLikeSchema);
+    }).run();
+  });
 });

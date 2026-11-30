@@ -37,9 +37,9 @@ describe(`mockInstance`, () => {
 
   describe(`constructor that requires arguments`, () => {
     it(`falls back to a prototype-based placeholder and warns`, () => {
-      const { mock, warnings } = captureWarnings();
+      const { mock: warnMock, warnings } = captureWarnings();
       const schema = v.instance(RequiresArgsClass);
-      const result = mock(schema);
+      const result = warnMock(schema);
       // Object.create(prototype) preserves the instanceof check so parse passes.
       expect(result).toBeInstanceOf(RequiresArgsClass);
       // The warning records that we couldn't call the real constructor.

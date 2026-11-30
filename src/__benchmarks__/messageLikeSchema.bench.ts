@@ -15,12 +15,9 @@ import { messageLikeSchema } from "./fixtures/index.js";
 describe(`mock(messageLikeSchema)`, () => {
   const m = new Valimock({ onWarn: () => {} });
 
-  {
-    const _benchName = `default options`;
-    it(_benchName, async ({ bench }) => {
-      await bench(_benchName, () => {
-        m.mock(messageLikeSchema);
-      }).run();
-    });
-  }
+  it(`default options`, async ({ bench }) => {
+    await bench(`default options`, () => {
+      m.mock(messageLikeSchema);
+    }).run();
+  });
 });

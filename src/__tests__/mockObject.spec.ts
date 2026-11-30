@@ -112,6 +112,11 @@ describe(`mockObject`, () => {
               shape[key] = v.exactOptional(v.string()) as v.GenericSchema;
               break;
             }
+            default: {
+              throw new Error(
+                `Unhandled shape: ${String(kind satisfies never)}`
+              );
+            }
           }
         }
         return shape;

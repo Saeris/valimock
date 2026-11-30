@@ -12,12 +12,9 @@ import { interactionLikeSchema } from "./fixtures/index.js";
 describe(`mock(interactionLikeSchema)`, () => {
   const m = new Valimock({ onWarn: () => {} });
 
-  {
-    const _benchName = `default options`;
-    it(_benchName, async ({ bench }) => {
-      await bench(_benchName, () => {
-        m.mock(interactionLikeSchema);
-      }).run();
-    });
-  }
+  it(`default options`, async ({ bench }) => {
+    await bench(`default options`, () => {
+      m.mock(interactionLikeSchema);
+    }).run();
+  });
 });
