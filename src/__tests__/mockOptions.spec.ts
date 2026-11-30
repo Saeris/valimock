@@ -92,7 +92,7 @@ describe(`valimock options`, () => {
       const m = new Valimock({ onWarn: () => {} }).mock;
       const schema = v.lazyAsync(() => v.string());
       const result = m(schema as never) as string;
-      expect(typeof result).toBe(`string`);
+      expect(result).toBeTypeOf(`string`);
     });
   });
 });

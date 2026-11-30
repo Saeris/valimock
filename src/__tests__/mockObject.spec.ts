@@ -19,7 +19,7 @@ describe(`mockObject`, () => {
           ]),
           postalCode: v.pipe(
             v.number(),
-            v.maxValue(99999),
+            v.maxValue(99_999),
             v.integer(),
             v.minValue(0)
           )
@@ -30,7 +30,7 @@ describe(`mockObject`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.objectAsync({
         name: v.pipeAsync(v.string(), v.minLength(2), v.maxLength(32)),
         address: v.objectAsync({
@@ -42,7 +42,7 @@ describe(`mockObject`, () => {
           ]),
           postalCode: v.pipeAsync(
             v.number(),
-            v.maxValue(99999),
+            v.maxValue(99_999),
             v.integer(),
             v.minValue(0)
           )
@@ -84,27 +84,39 @@ describe(`mockObject`, () => {
         const shape: Record<string, v.GenericSchema> = {};
         for (const { key, shape: kind } of entries) {
           switch (kind) {
-            case `string`:
+            case `string`: {
               shape[key] = v.string();
               break;
-            case `number`:
+            }
+            case `number`: {
               shape[key] = v.number();
               break;
-            case `boolean`:
+            }
+            case `boolean`: {
               shape[key] = v.boolean();
               break;
-            case `optional-string`:
+            }
+            case `optional-string`: {
               shape[key] = v.optional(v.string()) as v.GenericSchema;
               break;
-            case `nullable-number`:
+            }
+            case `nullable-number`: {
               shape[key] = v.nullable(v.number()) as v.GenericSchema;
               break;
-            case `nullish-boolean`:
+            }
+            case `nullish-boolean`: {
               shape[key] = v.nullish(v.boolean()) as v.GenericSchema;
               break;
-            case `exactOptional-string`:
+            }
+            case `exactOptional-string`: {
               shape[key] = v.exactOptional(v.string()) as v.GenericSchema;
               break;
+            }
+            default: {
+              throw new Error(
+                `Unhandled shape: ${String(kind satisfies never)}`
+              );
+            }
           }
         }
         return shape;

@@ -1,4 +1,4 @@
-import { bench, describe } from "vite-plus/test";
+import { describe, it } from "vite-plus/test";
 import { Valimock } from "../Valimock.js";
 import { interactionLikeSchema } from "./fixtures/index.js";
 
@@ -12,7 +12,9 @@ import { interactionLikeSchema } from "./fixtures/index.js";
 describe(`mock(interactionLikeSchema)`, () => {
   const m = new Valimock({ onWarn: () => {} });
 
-  bench(`default options`, () => {
-    m.mock(interactionLikeSchema);
+  it(`default options`, async ({ bench }) => {
+    await bench(`default options`, () => {
+      m.mock(interactionLikeSchema);
+    }).run();
   });
 });

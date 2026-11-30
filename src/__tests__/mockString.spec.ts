@@ -94,46 +94,61 @@ const stringSchemaArb = fc
       bounds.kind === `exact` &&
       bounds.len !== 15 &&
       bounds.len !== 18
-    )
+    ) {
       return false;
+    }
     if (
       formatKey === `bic` &&
       bounds.kind === `exact` &&
       bounds.len !== 8 &&
       bounds.len !== 11
-    )
+    ) {
       return false;
-    if (bounds.kind === `exact`)
+    }
+    if (bounds.kind === `exact`) {
       return bounds.len >= fmt.minLen && bounds.len <= fmt.maxLen;
-    if (bounds.kind === `range`)
+    }
+    if (bounds.kind === `range`) {
       return bounds.min <= fmt.maxLen && bounds.max >= fmt.minLen;
+    }
     if (bounds.kind === `max`) return bounds.max >= fmt.minLen;
     if (bounds.kind === `min`) return bounds.min <= fmt.maxLen;
     return true;
   })
   .map(({ formatKey, bounds }) => {
     const items: StringPipeItem[] = [];
-    if (formatKey) items.push(formats[formatKey].build() as StringPipeItem);
+    if (formatKey) items.push(formats[formatKey].build());
     if (bounds) {
       switch (bounds.kind) {
-        case `min`:
+        case `min`: {
           items.push(v.minLength(bounds.min));
           break;
-        case `max`:
+        }
+        case `max`: {
           items.push(v.maxLength(bounds.max));
           break;
-        case `range`:
+        }
+        case `range`: {
           items.push(v.minLength(bounds.min), v.maxLength(bounds.max));
           break;
-        case `exact`:
+        }
+        case `exact`: {
           items.push(v.length(bounds.len));
           break;
-        case `nonEmpty`:
+        }
+        case `nonEmpty`: {
           items.push(v.nonEmpty());
           break;
-        case `empty`:
+        }
+        case `empty`: {
           items.push(v.empty());
           break;
+        }
+        default: {
+          throw new Error(
+            `Unhandled bounds: ${String(bounds satisfies never)}`
+          );
+        }
       }
     }
     const schema: v.GenericSchema<string> =
@@ -235,7 +250,7 @@ describe(`mockString`, () => {
       }
     );
 
-    it.concurrent.each([
+    it.each([
       v.pipeAsync(v.string(), v.minLength(4)),
       v.pipeAsync(v.string(), v.maxLength(16)),
       v.pipeAsync(v.string(), v.length(4)),
@@ -274,8 +289,9 @@ describe(`mockString`, () => {
           }),
           ({ startsW, endsW }) => {
             const items: StringPipeItem[] = [];
-            if (startsW !== null)
+            if (startsW !== null) {
               items.push(v.startsWith(startsW) as StringPipeItem);
+            }
             if (endsW !== null) items.push(v.endsWith(endsW) as StringPipeItem);
             if (items.length === 0) return;
             const schema = v.pipe(
@@ -453,10 +469,10 @@ describe(`mockString`, () => {
 
   describe(`edge cases — diagnostics`, () => {
     it(`onWarn fires when retry budget is exhausted on impossible constraints`, () => {
-      const { mock, warnings } = captureWarnings();
+      const { mock: warnMock, warnings } = captureWarnings();
       // Inherently unsatisfiable: length(3) + email() (no valid email fits in 3 chars).
       const schema = v.pipe(v.string(), v.email(), v.length(3));
-      mock(schema);
+      warnMock(schema);
       expect(warnings.some((w) => w.includes(`Could not satisfy`))).toBe(true);
     });
   });

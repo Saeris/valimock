@@ -23,7 +23,7 @@ describe(`mockMap`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.mapAsync(
         v.pipe(v.string(), v.email()),
         v.objectAsync({

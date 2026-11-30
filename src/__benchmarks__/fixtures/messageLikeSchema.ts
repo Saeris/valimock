@@ -77,4 +77,4 @@ export const messageLikeSchema: v.GenericSchema<Message> = v.object({
     })
   ),
   referencedMessage: v.nullish(v.lazy(() => messageLikeSchema))
-}) as unknown as v.GenericSchema<Message>;
+});

@@ -62,8 +62,9 @@ export const generateDate = (
   );
 
   if (ctx.exactValue) return ctx.exactValue;
-  if (ctx.min && ctx.max)
+  if (ctx.min && ctx.max) {
     return options.faker.date.between({ from: ctx.min, to: ctx.max });
+  }
   if (ctx.min) return options.faker.date.soon({ refDate: ctx.min });
   if (ctx.max) return options.faker.date.recent({ refDate: ctx.max });
   return options.faker.date.soon();

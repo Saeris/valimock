@@ -125,7 +125,7 @@ export const enforce = (value: string, ctx: StringContext): string => {
     out = ctx.startsWith + out;
   }
   if (ctx.endsWith !== undefined && !out.endsWith(ctx.endsWith)) {
-    out = out + ctx.endsWith;
+    out += ctx.endsWith;
   }
   for (const required of ctx.includes) {
     if (!out.includes(required)) out += required;
@@ -148,27 +148,6 @@ export const enforce = (value: string, ctx: StringContext): string => {
   return out;
 };
 
-/** True iff `value` satisfies every constraint encoded in `ctx`. */
-export const satisfies = (value: string, ctx: StringContext): boolean => {
-  if (value.length < ctx.bounds.min || value.length > ctx.bounds.max)
-    return false;
-  if (ctx.forbiddenLengths.has(value.length)) return false;
-  if (ctx.forbiddenValues.has(value)) return false;
-  if (ctx.regex && !ctx.regex.test(value)) return false;
-  if (ctx.startsWith !== undefined && !value.startsWith(ctx.startsWith))
-    return false;
-  if (ctx.endsWith !== undefined && !value.endsWith(ctx.endsWith)) return false;
-  for (const required of ctx.includes)
-    if (!value.includes(required)) return false;
-  for (const banned of ctx.excludes) if (value.includes(banned)) return false;
-  if (ctx.wordCountSet) {
-    const count = countWords(value);
-    if (count < ctx.wordBounds.min || count > ctx.wordBounds.max) return false;
-    if (ctx.forbiddenWordCounts.has(count)) return false;
-  }
-  return true;
-};
-
 /**
  * Approximate Valibot's `Intl.Segmenter({granularity: "word"})` count using
  * Intl.Segmenter when available, falling back to a `/\S+/g` match. For our
@@ -182,6 +161,30 @@ const countWords = (value: string): number => {
     return count;
   }
   return value.match(/\S+/g)?.length ?? 0;
+};
+
+/** True iff `value` satisfies every constraint encoded in `ctx`. */
+export const satisfies = (value: string, ctx: StringContext): boolean => {
+  if (value.length < ctx.bounds.min || value.length > ctx.bounds.max) {
+    return false;
+  }
+  if (ctx.forbiddenLengths.has(value.length)) return false;
+  if (ctx.forbiddenValues.has(value)) return false;
+  if (ctx.regex && !ctx.regex.test(value)) return false;
+  if (ctx.startsWith !== undefined && !value.startsWith(ctx.startsWith)) {
+    return false;
+  }
+  if (ctx.endsWith !== undefined && !value.endsWith(ctx.endsWith)) return false;
+  for (const required of ctx.includes) {
+    if (!value.includes(required)) return false;
+  }
+  for (const banned of ctx.excludes) if (value.includes(banned)) return false;
+  if (ctx.wordCountSet) {
+    const count = countWords(value);
+    if (count < ctx.wordBounds.min || count > ctx.wordBounds.max) return false;
+    if (ctx.forbiddenWordCounts.has(count)) return false;
+  }
+  return true;
 };
 
 export { ENFORCE_RETRY_BUDGET };

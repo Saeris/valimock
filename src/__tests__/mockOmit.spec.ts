@@ -18,7 +18,7 @@ describe(`mockOmit`, () => {
           ]),
           postalCode: v.pipe(
             v.number(),
-            v.maxValue(99999),
+            v.maxValue(99_999),
             v.integer(),
             v.minValue(0)
           )
@@ -32,7 +32,7 @@ describe(`mockOmit`, () => {
     expect(v.parse(schema, result)).not.toHaveProperty(`address`);
   });
 
-  it.concurrent.each([
+  it.each([
     v.omit(
       v.objectAsync({
         name: v.pipeAsync(v.string(), v.minLength(2), v.maxLength(32)),
@@ -45,7 +45,7 @@ describe(`mockOmit`, () => {
           ]),
           postalCode: v.pipeAsync(
             v.number(),
-            v.maxValue(99999),
+            v.maxValue(99_999),
             v.integer(),
             v.minValue(0)
           )

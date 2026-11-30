@@ -12,13 +12,14 @@ const fileSchemaArb: fc.Arbitrary<v.GenericSchema<File>> = fc.oneof(
 
   fc
     .tuple(fc.nat({ max: 256 }), fc.integer({ min: 1, max: 512 }))
-    .map(([lo, range]) => {
-      return v.pipe(
-        v.file(),
-        v.minSize(lo),
-        v.maxSize(lo + range)
-      ) as unknown as v.GenericSchema<File>;
-    }),
+    .map(
+      ([lo, range]) =>
+        v.pipe(
+          v.file(),
+          v.minSize(lo),
+          v.maxSize(lo + range)
+        ) as unknown as v.GenericSchema<File>
+    ),
 
   fc
     .nat({ max: 256 })

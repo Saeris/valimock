@@ -194,6 +194,13 @@ export interface ValimockInstrumentation {
   maxDepth: number;
 }
 
+const isNestedRequired = (
+  val: Schema | SyncSchema
+): val is RequiredSchema<typeof val> =>
+  Object.hasOwn(val, `expects`) &&
+  ![`!null`, `(!null & !undefined)`, `!undefined`].includes(val.expects) &&
+  Object.hasOwn(val, `wrapped`);
+
 export class Valimock {
   options: ValimockOptions = {
     faker: defaultFaker,
@@ -204,7 +211,9 @@ export class Valimock {
     mapEntriesLength: 1,
     instrument: false,
     customMocks: {},
+    // oxlint-disable-next-line no-console -- documented default of the public `onWarn` option; callers redirect or silence it by passing their own sink
     onWarn: (message: string): void => console.warn(`[valimock] ${message}`),
+    // oxlint-disable-next-line typescript/no-deprecated -- default implementation of the deprecated `mockeryMapper` option, kept for backwards compatibility until the next major
     mockeryMapper: (
       keyName: string | undefined,
       fakerInstance: Faker
@@ -361,10 +370,9 @@ export class Valimock {
       if (handler) {
         // The handler map is type-erased to `(schema: never) => unknown` so
         // handlers with different concrete schema types share one value type;
-        // the dispatch boundary requires `as never` to satisfy that parameter,
-        // and the result is re-narrowed to the schema's inferred output.
+        // the dispatch boundary requires `as never` to satisfy that parameter.
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        return handler(schema as never) as v.InferOutput<typeof schema>;
+        return handler(schema as never);
       }
       if (this.options.throwOnUnknownType) {
         throw new MockError(schema.type);
@@ -407,7 +415,7 @@ export class Valimock {
       faker: this.options.faker,
       onWarn: this.options.onWarn,
       mockItem: (item) => this.#mock(item)
-    }) as v.InferOutput<TSchema>;
+    });
 
   #mockBigint = (
     schema: SchemaMaybeWithPipe<
@@ -478,7 +486,7 @@ export class Valimock {
       entriesLength: this.options.mapEntriesLength,
       mockItem: (item) => this.#mock(item),
       onWarn: this.options.onWarn
-    }) as v.InferOutput<typeof schema>;
+    });
 
   #mockNaN = (
     schema: v.NanSchema<v.ErrorMessage<v.NanIssue> | undefined>
@@ -494,12 +502,6 @@ export class Valimock {
   #mockRequired = <TSchema extends MaybeRequiredSchema<Schema | SyncSchema>>(
     schema: RequiredSchema<TSchema>
   ): v.InferOutput<typeof schema> => {
-    const isNestedRequired = (
-      val: Schema | SyncSchema
-    ): val is RequiredSchema<typeof val> =>
-      Object.hasOwn(val, `expects`) &&
-      ![`!null`, `(!null & !undefined)`, `!undefined`].includes(val.expects) &&
-      Object.hasOwn(val, `wrapped`);
     if (isNestedRequired(schema.wrapped)) {
       return this.#mock(schema.wrapped.wrapped);
     }
@@ -576,8 +578,8 @@ export class Valimock {
         >
   ): v.InferOutput<typeof schema> =>
     generateObject(schema, {
-      mockItem: (s, key) => this.#mock(s as Schema, key)
-    }) as v.InferOutput<typeof schema>;
+      mockItem: (s, key) => this.#mock(s, key)
+    });
 
   #mockOptional = (
     schema:
@@ -641,9 +643,9 @@ export class Valimock {
       this.options.onWarn(
         `lazy: async getter returned a Promise; synchronous mock() cannot resolve it. Use parseAsync at call sites that need this schema.`
       );
-      return undefined as v.InferOutput<typeof schema>;
+      return undefined;
     }
-    return this.#mock(inner as Schema);
+    return this.#mock(inner);
   };
 
   #mockSet = <
@@ -659,7 +661,7 @@ export class Valimock {
       faker: this.options.faker,
       onWarn: this.options.onWarn,
       mockItem: (item) => this.#mock(item)
-    }) as v.InferOutput<TSchema>;
+    });
 
   #mockString = (
     schema: SchemaMaybeWithPipe<
@@ -775,11 +777,13 @@ export class Valimock {
 
   #mockSymbol = (
     _schema: v.SymbolSchema<v.ErrorMessage<v.SymbolIssue> | undefined>
-  ): symbol => Symbol();
+  ): symbol => Symbol(`valimock`);
 
   #mockPromise = async (
     _schema: v.PromiseSchema<v.ErrorMessage<v.PromiseIssue> | undefined>
-  ): Promise<unknown> => Promise.resolve(undefined);
+  ): Promise<unknown> =>
+    // oxlint-disable-next-line unicorn/no-useless-promise-resolve-reject -- conflicts with typescript/promise-function-async (needs `async`) and typescript/require-await (rejects an async arrow returning bare `undefined`); this is the only form all three accept
+    Promise.resolve(undefined);
 
   #mockUndefinedable = (
     schema:
@@ -810,7 +814,8 @@ export class Valimock {
     >
   ): unknown => {
     try {
-      return new (schema.class as new () => unknown)();
+      const Class = schema.class;
+      return new Class();
     } catch (err) {
       this.options.onWarn(
         `instance(${schema.class.name}): class requires constructor arguments; returning a prototype-based placeholder. (${String(err)})`

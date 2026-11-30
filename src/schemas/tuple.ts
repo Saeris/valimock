@@ -19,7 +19,4 @@ export type TupleSchemaInput =
 export const generateTuple = (
   schema: TupleSchemaInput,
   options: GenerateTupleOptions
-): unknown[] =>
-  schema.items.map((item) =>
-    options.mockItem(item as v.GenericSchema | v.GenericSchemaAsync)
-  );
+): unknown[] => schema.items.map((item) => options.mockItem(item));

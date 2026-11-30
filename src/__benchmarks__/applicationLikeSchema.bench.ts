@@ -1,4 +1,4 @@
-import { bench, describe } from "vite-plus/test";
+import { describe, it } from "vite-plus/test";
 import { Valimock } from "../Valimock.js";
 import { applicationLikeSchema } from "./fixtures/index.js";
 
@@ -13,7 +13,9 @@ import { applicationLikeSchema } from "./fixtures/index.js";
 describe(`mock(applicationLikeSchema)`, () => {
   const m = new Valimock({ onWarn: () => {} });
 
-  bench(`default options`, () => {
-    m.mock(applicationLikeSchema);
+  it(`default options`, async ({ bench }) => {
+    await bench(`default options`, () => {
+      m.mock(applicationLikeSchema);
+    }).run();
   });
 });

@@ -43,31 +43,6 @@ export type IntersectSchemaInput =
       v.ErrorMessage<v.IntersectIssue> | undefined
     >;
 
-export const generateIntersect = (
-  schema: IntersectSchemaInput,
-  options: GenerateIntersectOptions
-): unknown => {
-  const opts = schema.options as ReadonlyArray<
-    v.GenericSchema | v.GenericSchemaAsync
-  >;
-  if (opts.length === 0) return {};
-
-  let result = options.mockItem(opts[0]);
-  for (let i = 1; i < opts.length; i++) {
-    const next = options.mockItem(opts[i]);
-    const merged = deepMerge(result, next);
-    if (merged.issue) {
-      options.onWarn?.(
-        `intersect: option[${i}] mocked to a value incompatible with option[0..${i - 1}]; ` +
-          `keeping the earlier value. Consider whether the intersect is satisfiable.`
-      );
-      continue;
-    }
-    result = merged.value;
-  }
-  return result;
-};
-
 interface MergeResult {
   value?: unknown;
   issue?: boolean;
@@ -122,4 +97,29 @@ const deepMerge = (a: unknown, b: unknown): MergeResult => {
     return { value: out };
   }
   return { issue: true };
+};
+
+export const generateIntersect = (
+  schema: IntersectSchemaInput,
+  options: GenerateIntersectOptions
+): unknown => {
+  const opts = schema.options as ReadonlyArray<
+    v.GenericSchema | v.GenericSchemaAsync
+  >;
+  if (opts.length === 0) return {};
+
+  let result = options.mockItem(opts[0]);
+  for (let i = 1; i < opts.length; i++) {
+    const next = options.mockItem(opts[i]);
+    const merged = deepMerge(result, next);
+    if (merged.issue) {
+      options.onWarn?.(
+        `intersect: option[${i}] mocked to a value incompatible with option[0..${i - 1}]; ` +
+          `keeping the earlier value. Consider whether the intersect is satisfiable.`
+      );
+      continue;
+    }
+    result = merged.value;
+  }
+  return result;
 };

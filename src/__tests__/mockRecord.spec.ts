@@ -22,7 +22,7 @@ describe(`mockRecord`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.recordAsync(
         v.pipeAsync(v.string(), v.email()),
         v.objectAsync({

@@ -47,26 +47,26 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.4.0",
-    "@saeris/configs": "1.6.0",
+    "@saeris/configs": "1.7.0",
     "@types/node": "25.8.0",
     "@varlock/bumpy": "^1.7.0",
-    "@vitest/coverage-v8": "^4.1.6",
+    "@vitest/coverage-v8": "catalog:",
     "fast-check": "^4.8.0",
     "typescript": "6.0.3",
     "valibot": "^1.4.0",
-    "vite-plus": "latest",
-    "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "peerDependencies": {
     "@faker-js/faker": ">= 8.0.0",
     "valibot": ">= 0.30.0"
   },
   "resolutions": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@latest",
-    "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vitest": "5.1.1"
   },
   "engines": {
     "node": ">=22"
   },
-  "packageManager": "yarn@4.14.1"
+  "packageManager": "yarn@4.19.0"
 }

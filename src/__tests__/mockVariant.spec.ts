@@ -125,7 +125,7 @@ const variantSchemaArb: fc.Arbitrary<v.GenericSchema> = fc
             : v.boolean();
       return v.object({ type: v.literal(tag), data: body });
     });
-    return v.variant(`type`, options as never) as unknown as v.GenericSchema;
+    return v.variant(`type`, options as never);
   });
 
 describe(`mockVariant`, () => {

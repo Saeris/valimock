@@ -6,7 +6,7 @@ import { Valimock } from "../Valimock.js";
 const mockSchema = new Valimock({ onWarn: () => {} }).mock;
 
 describe(`mockDate`, () => {
-  const requirement = new Date(Date.now() + 3600000);
+  const requirement = new Date(Date.now() + 3_600_000);
 
   describe(`hand-written cases`, () => {
     it.concurrent.each([
@@ -19,7 +19,7 @@ describe(`mockDate`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.pipeAsync(v.date(), v.minValue(requirement)),
       v.pipeAsync(v.date(), v.maxValue(requirement))
     ])(
@@ -46,12 +46,8 @@ describe(`mockDate`, () => {
       fc
         .tuple(dateArb, fc.integer({ min: 0, max: 365 }))
         .map(([from, days]) => {
-          const to = new Date(from.getTime() + days * 86400000);
-          return v.pipe(
-            v.date(),
-            v.minValue(from),
-            v.maxValue(to)
-          ) as unknown as v.GenericSchema<Date>;
+          const to = new Date(from.getTime() + days * 86_400_000);
+          return v.pipe(v.date(), v.minValue(from), v.maxValue(to));
         }),
       dateArb.map(
         (d) =>

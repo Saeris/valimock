@@ -58,6 +58,14 @@ export interface GenerateStringOptions {
   onWarn?: (message: string) => void;
 }
 
+const flushWarnings = (
+  ctx: StringContext,
+  onWarn: ((m: string) => void) | undefined
+): void => {
+  if (!onWarn) return;
+  for (const w of ctx.warnings) onWarn(w);
+};
+
 /**
  * Generate a mock string for a Valibot string schema (with or without a pipe).
  *
@@ -170,12 +178,4 @@ export const generateString = (
   );
   flushWarnings(ctx, options.onWarn);
   return enforce(generate(ctx, extras), ctx);
-};
-
-const flushWarnings = (
-  ctx: StringContext,
-  onWarn: ((m: string) => void) | undefined
-): void => {
-  if (!onWarn) return;
-  for (const w of ctx.warnings) onWarn(w);
 };

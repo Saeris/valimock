@@ -29,7 +29,7 @@ describe(`mockTuple`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.tupleAsync([
         v.pipe(v.string(), v.url()),
         v.pipeAsync(v.number(), v.maxValue(20), v.integer())

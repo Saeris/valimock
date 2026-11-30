@@ -26,32 +26,30 @@ export type SchemaMaybeWithPipe<
 >;
 export type RequiredSchema<TSchema extends Schema | SyncSchema> =
   TSchema extends SyncSchema
-    ?
-        | v.NonNullableSchema<
-            SyncSchema,
-            v.ErrorMessage<v.NonNullableIssue> | undefined
-          >
-        | v.NonNullishSchema<
-            SyncSchema,
-            v.ErrorMessage<v.NonNullishIssue> | undefined
-          >
-        | v.NonOptionalSchema<
-            SyncSchema,
-            v.ErrorMessage<v.NonOptionalIssue> | undefined
-          >
-    :
-        | v.NonNullableSchemaAsync<
-            Schema,
-            v.ErrorMessage<v.NonNullableIssue> | undefined
-          >
-        | v.NonNullishSchemaAsync<
-            Schema,
-            v.ErrorMessage<v.NonNullishIssue> | undefined
-          >
-        | v.NonOptionalSchemaAsync<
-            Schema,
-            v.ErrorMessage<v.NonOptionalIssue> | undefined
-          >;
+    ? | v.NonNullableSchema<
+          SyncSchema,
+          v.ErrorMessage<v.NonNullableIssue> | undefined
+        >
+      | v.NonNullishSchema<
+          SyncSchema,
+          v.ErrorMessage<v.NonNullishIssue> | undefined
+        >
+      | v.NonOptionalSchema<
+          SyncSchema,
+          v.ErrorMessage<v.NonOptionalIssue> | undefined
+        >
+    : | v.NonNullableSchemaAsync<
+          Schema,
+          v.ErrorMessage<v.NonNullableIssue> | undefined
+        >
+      | v.NonNullishSchemaAsync<
+          Schema,
+          v.ErrorMessage<v.NonNullishIssue> | undefined
+        >
+      | v.NonOptionalSchemaAsync<
+          Schema,
+          v.ErrorMessage<v.NonOptionalIssue> | undefined
+        >;
 export type MaybeRequiredSchema<TSchema extends Schema | SyncSchema> =
   | TSchema
   | RequiredSchema<TSchema>;

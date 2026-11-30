@@ -25,7 +25,7 @@ describe(`mockArray`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.arrayAsync(v.string()),
       v.arrayAsync(v.number()),
       v.arrayAsync(

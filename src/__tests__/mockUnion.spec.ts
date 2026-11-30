@@ -30,7 +30,7 @@ describe(`mockUnion`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.unionAsync([
         v.pipe(v.string(), v.url()),
         v.pipeAsync(v.number(), v.maxValue(20), v.integer())
