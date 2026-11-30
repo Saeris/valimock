@@ -32,7 +32,7 @@ describe(`mockOmit`, () => {
     expect(v.parse(schema, result)).not.toHaveProperty(`address`);
   });
 
-  it.concurrent.each([
+  it.each([
     v.omit(
       v.objectAsync({
         name: v.pipeAsync(v.string(), v.minLength(2), v.maxLength(32)),

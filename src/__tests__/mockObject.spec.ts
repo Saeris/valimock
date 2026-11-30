@@ -30,7 +30,7 @@ describe(`mockObject`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.objectAsync({
         name: v.pipeAsync(v.string(), v.minLength(2), v.maxLength(32)),
         address: v.objectAsync({

@@ -22,7 +22,7 @@ describe(`mockNumber`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.pipeAsync(v.number(), v.minValue(2)),
       v.pipeAsync(v.number(), v.maxValue(10)),
       v.pipeAsync(v.number(), v.value(5)),

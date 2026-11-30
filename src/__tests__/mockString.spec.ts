@@ -235,7 +235,7 @@ describe(`mockString`, () => {
       }
     );
 
-    it.concurrent.each([
+    it.each([
       v.pipeAsync(v.string(), v.minLength(4)),
       v.pipeAsync(v.string(), v.maxLength(16)),
       v.pipeAsync(v.string(), v.length(4)),

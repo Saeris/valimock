@@ -18,7 +18,7 @@ describe(`mockIntersect`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.intersectAsync([
         v.object({ name: v.pipe(v.string(), v.minLength(2), v.maxLength(12)) }),
         v.objectAsync({ email: v.pipeAsync(v.string(), v.email()) })

@@ -81,7 +81,7 @@ describe(`mockRequired family (non_nullable / non_nullish / non_optional)`, () =
 describe(`async wrappers (nullableAsync / nullishAsync / optionalAsync / nonNullableAsync)`, () => {
   // The async variants of nullable/nullish/optional/non_nullable should mock
   // identically to their sync counterparts and round-trip via parseAsync.
-  it.concurrent.each([
+  it.each([
     v.nullableAsync(v.string()),
     v.nullishAsync(v.any()),
     v.nullishAsync(v.string(), `foo`),

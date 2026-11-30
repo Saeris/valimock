@@ -19,7 +19,7 @@ describe(`mockDate`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.pipeAsync(v.date(), v.minValue(requirement)),
       v.pipeAsync(v.date(), v.maxValue(requirement))
     ])(

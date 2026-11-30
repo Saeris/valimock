@@ -16,7 +16,7 @@ describe(`mockBigint`, () => {
       expect(v.parse(schema, result)).toStrictEqual(result);
     });
 
-    it.concurrent.each([
+    it.each([
       v.pipeAsync(v.bigint(), v.minValue(100n), v.maxValue(200n)),
       v.pipeAsync(v.bigint(), v.value(50n))
     ])(
