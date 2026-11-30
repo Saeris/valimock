@@ -18,7 +18,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(import.meta.filename, `../..`);
 const profilesDir = join(repoRoot, `profiles`);
@@ -61,7 +60,7 @@ if (result.status !== 0) {
 const cpuProfiles = readdirSync(profilesDir)
   .filter((f) => f.endsWith(`.cpuprofile`))
   .map((f) => ({ name: f, mtime: statSync(join(profilesDir, f)).mtimeMs }))
-  .sort((a, b) => b.mtime - a.mtime);
+  .toSorted((a, b) => b.mtime - a.mtime);
 
 if (cpuProfiles.length === 0) {
   console.warn(

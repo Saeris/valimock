@@ -194,6 +194,13 @@ export interface ValimockInstrumentation {
   maxDepth: number;
 }
 
+const isNestedRequired = (
+  val: Schema | SyncSchema
+): val is RequiredSchema<typeof val> =>
+  Object.hasOwn(val, `expects`) &&
+  ![`!null`, `(!null & !undefined)`, `!undefined`].includes(val.expects) &&
+  Object.hasOwn(val, `wrapped`);
+
 export class Valimock {
   options: ValimockOptions = {
     faker: defaultFaker,
@@ -204,7 +211,9 @@ export class Valimock {
     mapEntriesLength: 1,
     instrument: false,
     customMocks: {},
+    // oxlint-disable-next-line no-console -- documented default of the public `onWarn` option; callers redirect or silence it by passing their own sink
     onWarn: (message: string): void => console.warn(`[valimock] ${message}`),
+    // oxlint-disable-next-line typescript/no-deprecated -- default implementation of the deprecated `mockeryMapper` option, kept for backwards compatibility until the next major
     mockeryMapper: (
       keyName: string | undefined,
       fakerInstance: Faker
@@ -493,12 +502,6 @@ export class Valimock {
   #mockRequired = <TSchema extends MaybeRequiredSchema<Schema | SyncSchema>>(
     schema: RequiredSchema<TSchema>
   ): v.InferOutput<typeof schema> => {
-    const isNestedRequired = (
-      val: Schema | SyncSchema
-    ): val is RequiredSchema<typeof val> =>
-      Object.hasOwn(val, `expects`) &&
-      ![`!null`, `(!null & !undefined)`, `!undefined`].includes(val.expects) &&
-      Object.hasOwn(val, `wrapped`);
     if (isNestedRequired(schema.wrapped)) {
       return this.#mock(schema.wrapped.wrapped);
     }
@@ -774,7 +777,7 @@ export class Valimock {
 
   #mockSymbol = (
     _schema: v.SymbolSchema<v.ErrorMessage<v.SymbolIssue> | undefined>
-  ): symbol => Symbol();
+  ): symbol => Symbol(`valimock`);
 
   #mockPromise = async (
     _schema: v.PromiseSchema<v.ErrorMessage<v.PromiseIssue> | undefined>
@@ -811,7 +814,8 @@ export class Valimock {
     >
   ): unknown => {
     try {
-      return new schema.class();
+      const Class = schema.class;
+      return new Class();
     } catch (err) {
       this.options.onWarn(
         `instance(${schema.class.name}): class requires constructor arguments; returning a prototype-based placeholder. (${String(err)})`
