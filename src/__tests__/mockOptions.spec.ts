@@ -17,6 +17,14 @@ describe(`valimock options`, () => {
       expect(a).toStrictEqual(b);
     });
 
+    it(`a seed of 0 is a seed like any other`, () => {
+      // 0 is a valid Faker seed. A truthiness check on `seed` skips it and leaves the instance unseeded, so `seed: 0` would quietly produce different output on every run.
+      const schema = v.pipe(v.number(), v.integer());
+      const a = new Valimock({ onWarn: () => {}, seed: 0 }).mock(schema);
+      const b = new Valimock({ onWarn: () => {}, seed: 0 }).mock(schema);
+      expect(a).toBe(b);
+    });
+
     it(`seeds once per top-level call so sibling fields differ`, () => {
       // Reseeding before every nested value would make two fields with the
       // same schema identical in every mock, which defeats the purpose of a

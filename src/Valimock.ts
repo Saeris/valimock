@@ -306,7 +306,9 @@ export class Valimock {
     // Seed once per top-level call. Seeding inside `#mock` would reset the
     // PRNG before every nested value, so sibling fields with the same schema
     // would all receive the same mock.
-    if (this.options.seed) this.options.faker.seed(this.options.seed);
+    if (this.options.seed !== undefined) {
+      this.options.faker.seed(this.options.seed);
+    }
     return this.#mock(schema);
   };
 
