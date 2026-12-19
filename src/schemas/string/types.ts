@@ -45,6 +45,8 @@ export interface StringContext {
   forbiddenWordCounts: Set<number>;
   /** Set when any word-count action was collected (so the generator routes to word output). */
   wordCountSet: boolean;
+  /** Leading/trailing whitespace requirement: `forbidden` from a `trimmed` action, `required` from a `non_trimmed` action (either end counts). */
+  edgeWhitespace: `forbidden` | `required` | undefined;
 
   /**
    * Scratch space for user-supplied action handlers (`stringActions`) to hand

@@ -73,6 +73,11 @@ export const actionHandlers: Record<string, ActionHandler> = {
   min_bytes: setLengthMin,
   max_bytes: setLengthMax,
   not_bytes: addForbiddenLength,
+  // Code points (Valibot v1.5) also equal length for ASCII output.
+  code_points: setLengthExact,
+  min_code_points: setLengthMin,
+  max_code_points: setLengthMax,
+  not_code_points: addForbiddenLength,
   graphemes: setLengthExact,
   min_graphemes: setLengthMin,
   max_graphemes: setLengthMax,
@@ -113,6 +118,12 @@ export const actionHandlers: Record<string, ActionHandler> = {
   },
   empty: (ctx) => {
     ctx.forceEmpty = true;
+  },
+  trimmed: (ctx) => {
+    ctx.edgeWhitespace = `forbidden`;
+  },
+  non_trimmed: (ctx) => {
+    ctx.edgeWhitespace = `required`;
   },
 
   // ── Exact-value constraints ───────────────────────────────────────────
@@ -203,6 +214,7 @@ export const actionHandlers: Record<string, ActionHandler> = {
   iso_week: setFormat(`iso_week`),
   isrc: setFormat(`isrc`),
   jws_compact: setFormat(`jws_compact`),
+  ksuid: setFormat(`ksuid`),
   mac: setFormat(`mac`),
   nanoid: setFormat(`nanoid`),
   octal: setFormat(`octal`),

@@ -131,6 +131,17 @@ export const enforce = (value: string, ctx: StringContext): string => {
     if (!out.includes(required)) out += required;
   }
 
+  // `trimmed` strips any edge whitespace a generator produced. `non_trimmed` gets a leading space, which padding and truncation keep because both work on the tail. A `startsWith` prefix wins; `satisfies` then decides.
+  if (ctx.edgeWhitespace === `forbidden`) {
+    out = out.trim();
+  } else if (
+    ctx.edgeWhitespace === `required` &&
+    ctx.startsWith === undefined &&
+    out === out.trim()
+  ) {
+    out = ` ${out}`;
+  }
+
   if (out.length < ctx.bounds.min) {
     out += ctx.faker.string.alpha(ctx.bounds.min - out.length);
   }
@@ -179,6 +190,10 @@ export const satisfies = (value: string, ctx: StringContext): boolean => {
     if (!value.includes(required)) return false;
   }
   for (const banned of ctx.excludes) if (value.includes(banned)) return false;
+  if (ctx.edgeWhitespace !== undefined) {
+    const hasEdgeWhitespace = value !== value.trim();
+    if (hasEdgeWhitespace !== (ctx.edgeWhitespace === `required`)) return false;
+  }
   if (ctx.wordCountSet) {
     const count = countWords(value);
     if (count < ctx.wordBounds.min || count > ctx.wordBounds.max) return false;

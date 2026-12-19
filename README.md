@@ -196,30 +196,31 @@ jsdom). The `onWarn` sink surfaces a notice in those cases.
 
 #### String
 
-| `base64` | `bic` | `bytes` | `creditCard` | `cuid2` | `decimal` | `digits` | `domain` | `email` | `emoji` | `empty` | `endsWith` | `excludes` |
-| :------: | :---: | :-----: | :----------: | :-----: | :-------: | :------: | :------: | :-----: | :-----: | :-----: | :--------: | :--------: |
-|    ✔     |   ✔   |    ✔    |      ✔       |    ✔    |     ✔     |    ✔     |    ✔     |    ✔    |    ✔    |    ✔    |     ✔      |     ✔      |
+| `base64` | `bic` | `bytes` | `codePoints` | `creditCard` | `cuid2` | `decimal` | `digits` | `domain` | `email` | `emoji` | `empty` | `endsWith` |
+| :------: | :---: | :-----: | :----------: | :----------: | :-----: | :-------: | :------: | :------: | :-----: | :-----: | :-----: | :--------: |
+|    ✔     |   ✔   |    ✔    |      ✔       |      ✔       |    ✔    |     ✔     |    ✔     |    ✔     |    ✔    |    ✔    |    ✔    |     ✔      |
 
-| `graphemes` | `hash` | `hexColor` | `hexadecimal` | `imei` | `includes` | `ip` | `ipv4` | `ipv6` | `isbn` | `isoDate` | `isoDateTime` | `isoDateTimeSecond` |
-| :---------: | :----: | :--------: | :-----------: | :----: | :--------: | :--: | :----: | :----: | :----: | :-------: | :-----------: | :-----------------: |
-|      ✔      |   ✔    |     ✔      |       ✔       |   ✔    |     ✔      |  ✔   |   ✔    |   ✔    |   ✔    |     ✔     |       ✔       |          ✔          |
+| `excludes` | `graphemes` | `hash` | `hexColor` | `hexadecimal` | `imei` | `includes` | `ip` | `ipv4` | `ipv6` | `isbn` | `isoDate` | `isoDateTime` |
+| :--------: | :---------: | :----: | :--------: | :-----------: | :----: | :--------: | :--: | :----: | :----: | :----: | :-------: | :-----------: |
+|     ✔      |      ✔      |   ✔    |     ✔      |       ✔       |   ✔    |     ✔      |  ✔   |   ✔    |   ✔    |   ✔    |     ✔     |       ✔       |
 
-| `isoTime` | `isoTimeSecond` | `isoTimestamp` | `isoWeek` | `isrc` | `jwsCompact` | `length` | `mac` | `mac48` | `mac64` | `maxBytes` | `maxGraphemes` | `maxLength` |
-| :-------: | :-------------: | :------------: | :-------: | :----: | :----------: | :------: | :---: | :-----: | :-----: | :--------: | :------------: | :---------: |
-|     ✔     |        ✔        |       ✔        |     ✔     |   ✔    |      ✔       |    ✔     |   ✔   |    ✔    |    ✔    |     ✔      |       ✔        |      ✔      |
+| `isoDateTimeSecond` | `isoTime` | `isoTimeSecond` | `isoTimestamp` | `isoWeek` | `isrc` | `jwsCompact` | `ksuid` | `length` | `mac` | `mac48` | `mac64` | `maxBytes` |
+| :-----------------: | :-------: | :-------------: | :------------: | :-------: | :----: | :----------: | :-----: | :------: | :---: | :-----: | :-----: | :--------: |
+|          ✔          |     ✔     |        ✔        |       ✔        |     ✔     |   ✔    |      ✔       |    ✔    |    ✔     |   ✔   |    ✔    |    ✔    |     ✔      |
 
-| `maxWords` | `minBytes` | `minGraphemes` | `minLength` | `minWords` | `nanoid` | `nonEmpty` | `notBytes` | `notGraphemes` | `notLength` | `notValue` | `notValues` | `notWords` |
-| :--------: | :--------: | :------------: | :---------: | :--------: | :------: | :--------: | :--------: | :------------: | :---------: | :--------: | :---------: | :--------: |
-|     ✔      |     ✔      |       ✔        |      ✔      |     ✔      |    ✔     |     ✔      |     ✔      |       ✔        |      ✔      |     ✔      |      ✔      |     ✔      |
+| `maxCodePoints` | `maxGraphemes` | `maxLength` | `maxWords` | `minBytes` | `minCodePoints` | `minGraphemes` | `minLength` | `minWords` | `nanoid` | `nonEmpty` | `nonTrimmed` | `notBytes` |
+| :-------------: | :------------: | :---------: | :--------: | :--------: | :-------------: | :------------: | :---------: | :--------: | :------: | :--------: | :----------: | :--------: |
+|        ✔        |       ✔        |      ✔      |     ✔      |     ✔      |        ✔        |       ✔        |      ✔      |     ✔      |    ✔     |     ✔      |      ✔       |     ✔      |
 
-| `octal` | `regex` | `rfcEmail` | `slug` | `startsWith` | `ulid` | `url` | `uuid` | `value` | `values` | `words` |
-| :-----: | :-----: | :--------: | :----: | :----------: | :----: | :---: | :----: | :-----: | :------: | :-----: |
-|    ✔    |    ✔    |     ✔      |   ✔    |      ✔       |   ✔    |   ✔   |   ✔    |    ✔    |    ✔     |    ✔    |
+| `notCodePoints` | `notGraphemes` | `notLength` | `notValue` | `notValues` | `notWords` | `octal` | `regex` | `rfcEmail` | `slug` | `startsWith` | `trimmed` | `ulid` |
+| :-------------: | :------------: | :---------: | :--------: | :---------: | :--------: | :-----: | :-----: | :--------: | :----: | :----------: | :-------: | :----: |
+|        ✔        |       ✔        |      ✔      |     ✔      |      ✔      |     ✔      |    ✔    |    ✔    |     ✔      |   ✔    |      ✔       |     ✔     |   ✔    |
 
-Not yet implemented (string): `notEntries`. The `bytes` / `graphemes` /
-`words` families currently treat each unit as `.length` (correct for ASCII
-output, approximate for multi-byte content); a future enhancement may
-distinguish them via `Intl.Segmenter`.
+| `url` | `uuid` | `value` | `values` | `words` |
+| :---: | :----: | :-----: | :------: | :-----: |
+|   ✔   |   ✔    |    ✔    |    ✔     |    ✔    |
+
+Not yet implemented (string): `notEntries`. The `bytes` / `codePoints` / `graphemes` / `words` families currently treat each unit as `.length` (correct for ASCII output, approximate for multi-byte content); a future enhancement may distinguish them via `Intl.Segmenter`.
 
 When Valimock encounters an action it doesn't know how to handle inside a
 string pipe, it emits an `onWarn` notice and ignores the action — the

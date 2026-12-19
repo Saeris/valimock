@@ -42,6 +42,7 @@ const formats = {
   iso_time_second: { minLen: 8, maxLen: 8, build: () => v.isoTimeSecond() },
   iso_timestamp: { minLen: 24, maxLen: 24, build: () => v.isoTimestamp() },
   iso_week: { minLen: 8, maxLen: 8, build: () => v.isoWeek() },
+  ksuid: { minLen: 27, maxLen: 27, build: () => v.ksuid() },
   mac: { minLen: 17, maxLen: 17, build: () => v.mac() },
   mac48: { minLen: 17, maxLen: 17, build: () => v.mac48() },
   mac64: { minLen: 23, maxLen: 23, build: () => v.mac64() },
@@ -182,6 +183,7 @@ describe(`mockString`, () => {
       v.pipe(v.string(), v.isoTimeSecond()),
       v.pipe(v.string(), v.isoTimestamp()),
       v.pipe(v.string(), v.isoWeek()),
+      v.pipe(v.string(), v.ksuid()),
       v.pipe(v.string(), v.mac()),
       v.pipe(v.string(), v.octal()),
       v.pipe(v.string(), v.ulid()),
@@ -439,6 +441,38 @@ describe(`mockString`, () => {
         const result = mock(schema);
         expect(v.safeParse(schema, result).success).toBe(true);
       }
+    });
+  });
+
+  describe(`edge cases — code point and whitespace actions`, () => {
+    // Valibot 1.5 added the code point actions and 1.6 added `trimmed` / `nonTrimmed`. An action Valimock has no handler for is skipped with a warning, so its constraint goes unenforced and the mock fails the schema it was generated from.
+    it.each([
+      [`codePoints`, v.pipe(v.string(), v.codePoints(3))],
+      [`minCodePoints`, v.pipe(v.string(), v.minCodePoints(40))],
+      [`maxCodePoints`, v.pipe(v.string(), v.maxCodePoints(2))],
+      [
+        `notCodePoints`,
+        v.pipe(
+          v.string(),
+          v.minCodePoints(4),
+          v.maxCodePoints(5),
+          v.notCodePoints(4)
+        )
+      ],
+      // The regex lets RandExp emit edge spaces that `trimmed` must strip.
+      [`trimmed`, v.pipe(v.string(), v.regex(/^ ?[a-z]{3} ?$/u), v.trimmed())],
+      [`nonTrimmed`, v.pipe(v.string(), v.nonTrimmed())],
+      [
+        `nonTrimmed with bounds`,
+        v.pipe(v.string(), v.length(4), v.nonTrimmed())
+      ]
+    ])(`%s: every mock passes the schema without warnings`, (_, schema) => {
+      const { mock: warnMock, warnings } = captureWarnings();
+      for (let i = 0; i < 30; i++) {
+        const result = warnMock(schema);
+        expect(v.parse(schema, result)).toBe(result);
+      }
+      expect(warnings).toStrictEqual([]);
     });
   });
 

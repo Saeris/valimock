@@ -2323,15 +2323,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"valibot@npm:^1.4.0":
-  version: 1.4.0
-  resolution: "valibot@npm:1.4.0"
+"valibot@npm:^1.6.0":
+  version: 1.6.0
+  resolution: "valibot@npm:1.6.0"
   peerDependencies:
     typescript: ">=5"
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10/c8f93963820762e47c004d9c98f2fc13586cfd3437763c021405090b4e33123af833d6aa254af0c1b1cabaa844bfb685258d3e9275bb12f46d2163ba7b44041f
+  checksum: 10/deaaa5b6d7a216accca78d5a0674572fdd43662f3f1ebc7bb522ab181c19bef5bf6028b628b6f217ca2bda3789cca1ef6a94949fdd0bd98a174c04599045a06d
   languageName: node
   linkType: hard
 
@@ -2347,7 +2347,7 @@ __metadata:
     fast-check: "npm:^4.8.0"
     randexp: "npm:^0.5.3"
     typescript: "npm:6.0.3"
-    valibot: "npm:^1.4.0"
+    valibot: "npm:^1.6.0"
     vite-plus: "catalog:"
     vitest: "catalog:"
   peerDependencies:

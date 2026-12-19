@@ -34,6 +34,7 @@ const isTriviallySatisfiable = (ctx: StringContext): boolean =>
   ctx.forbiddenLengths.size === 0 &&
   ctx.forbiddenValues.size === 0 &&
   !ctx.wordCountSet &&
+  ctx.edgeWhitespace === undefined &&
   ctx.bounds.min === 0 &&
   ctx.bounds.max >= DEFAULT_MAX_LENGTH;
 
@@ -106,6 +107,7 @@ export const generateString = (
     wordBounds: { min: 0, max: Number.MAX_SAFE_INTEGER },
     forbiddenWordCounts: new Set(),
     wordCountSet: false,
+    edgeWhitespace: undefined,
     custom: {},
     warnings: []
   };
