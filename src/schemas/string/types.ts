@@ -2,6 +2,16 @@ import type { Faker } from "@faker-js/faker";
 import type * as v from "valibot";
 import type { SchemaMaybeWithPipe } from "../../types.js";
 
+/** A unit Valibot measures string size in: UTF-16 code units (`length`), UTF-8 bytes, Unicode code points or grapheme clusters. */
+export type StringUnit = `length` | `bytes` | `code_points` | `graphemes`;
+
+/** An exact size constraint in one unit. */
+export interface UnitBounds {
+  min: number;
+  max: number;
+  forbidden: Set<number>;
+}
+
 /**
  * Constraint state accumulated while walking a string schema's pipe.
  * Phases read from and write to a single Context as the pipeline executes.
@@ -13,12 +23,16 @@ export interface StringContext {
   readonly keyName: string | undefined;
   readonly faker: Faker;
 
-  /** Resolved length bounds. `min` is inclusive lower bound, `max` is inclusive upper bound. */
+  /** Resolved length bounds. `min` is inclusive lower bound, `max` is inclusive upper bound. Every size unit narrows them as if it counted `.length`, which is exact for ASCII, so generators size their output to these; `units` holds the exact constraints. */
   bounds: { min: number; max: number };
+  /** Exact size constraints per unit, counted the way Valibot counts them. `satisfies` checks these. */
+  units: Record<StringUnit, UnitBounds>;
   /** Set when an `empty` action is present — generation short-circuits to "". */
   forceEmpty: boolean;
   /** A named string format (e.g. `email`, `uuid`) when a format-validation action is detected. */
   format: string | undefined;
+  /** The action that set `format`, used to check that a transformed format value is still valid. */
+  formatAction: v.GenericPipeItem | v.GenericPipeItemAsync | undefined;
   /** Regex requirement collected from one or more `regex` actions. */
   regex: RegExp | undefined;
   /** Example values from `examples` metadata actions. Used as cheap, valid generators when present. */
@@ -30,7 +44,7 @@ export interface StringContext {
   /** Excluded substrings (from `excludes` actions). */
   excludes: readonly string[];
 
-  /** Forbidden exact lengths from `not_length` actions. */
+  /** Forbidden exact sizes from the `not_*` size actions, all read as lengths like `bounds`. */
   forbiddenLengths: Set<number>;
   /** Exact value pin from `value` action. Wins over generators. */
   exactValue: string | undefined;
@@ -45,8 +59,15 @@ export interface StringContext {
   forbiddenWordCounts: Set<number>;
   /** Set when any word-count action was collected (so the generator routes to word output). */
   wordCountSet: boolean;
-  /** Leading/trailing whitespace requirement: `forbidden` from a `trimmed` action, `required` from a `non_trimmed` action (either end counts). */
-  edgeWhitespace: `forbidden` | `required` | undefined;
+  /** Locales the word actions segment with, as Valibot does. */
+  wordLocales: Intl.LocalesArgument;
+  /** Set by `non_trimmed`: the value needs leading or trailing whitespace. */
+  requireEdgeWhitespace: boolean;
+  /** String-to-string transformations (and `trimmed`, as a trim) in pipe order. The mock must be a value each one leaves unchanged. */
+  transforms: Array<(value: string) => string>;
+  /** Lexicographic lower and upper bounds from string `minValue` / `gtValue` / `maxValue` / `ltValue`. */
+  lowerValue: { value: string; inclusive: boolean } | undefined;
+  upperValue: { value: string; inclusive: boolean } | undefined;
 
   /**
    * Scratch space for user-supplied action handlers (`stringActions`) to hand
