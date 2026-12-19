@@ -9,6 +9,23 @@ type StringPipeItem = v.PipeItem<string, string, v.BaseIssue<unknown>>;
 const mock = new Valimock({ onWarn: () => {} }).mock;
 const mockSchema = new Valimock().mock;
 
+/** Mock `schema` 30 times; every value must parse back to itself and no warning may fire. */
+const expectValidWithoutWarnings = (schema: v.GenericSchema<string>): void => {
+  const { mock: warnMock, warnings } = captureWarnings();
+  for (let i = 0; i < 30; i++) {
+    const result = warnMock(schema);
+    expect(v.parse(schema, result)).toBe(result);
+  }
+  expect(warnings).toStrictEqual([]);
+};
+
+/** Mock a contradictory `schema` once and expect the "Could not satisfy" warning rather than silence. */
+const expectUnsatisfiableWarning = (schema: v.GenericSchema<string>): void => {
+  const { mock: warnMock, warnings } = captureWarnings();
+  warnMock(schema);
+  expect(warnings.some((w) => w.includes(`Could not satisfy`))).toBe(true);
+};
+
 /**
  * Format actions sortable by their *realistic* faker output length range — not
  * the theoretical regex minima. e.g. Valibot's email regex permits `a@b.co`
@@ -42,6 +59,7 @@ const formats = {
   iso_time_second: { minLen: 8, maxLen: 8, build: () => v.isoTimeSecond() },
   iso_timestamp: { minLen: 24, maxLen: 24, build: () => v.isoTimestamp() },
   iso_week: { minLen: 8, maxLen: 8, build: () => v.isoWeek() },
+  ksuid: { minLen: 27, maxLen: 27, build: () => v.ksuid() },
   mac: { minLen: 17, maxLen: 17, build: () => v.mac() },
   mac48: { minLen: 17, maxLen: 17, build: () => v.mac48() },
   mac64: { minLen: 23, maxLen: 23, build: () => v.mac64() },
@@ -58,105 +76,105 @@ type FormatKey = keyof typeof formats;
 const formatKeys = Object.keys(formats) as FormatKey[];
 
 /**
- * Arbitrary producing a string schema and a satisfiability hint.
- * Combines a (possibly absent) format with (possibly absent) length bounds,
- * filtering combinations that are inherently unsatisfiable so the round-trip
- * property holds unconditionally.
+ * Arbitrary producing a string schema for one (possibly absent) format with (possibly absent) length bounds, filtering combinations that are inherently unsatisfiable so the round-trip property holds unconditionally. The format is a parameter rather than a draw so every format is exercised on every run: drawn at random, a format with no generator could go unpicked and the property would pass without it.
  */
-const stringSchemaArb = fc
-  .record({
-    formatKey: fc.option(fc.constantFrom(...formatKeys), { nil: undefined }),
-    bounds: fc.option(
-      fc.oneof(
-        fc
-          .tuple(fc.nat({ max: 64 }), fc.constant(undefined))
-          .map(([min]) => ({ kind: `min` as const, min })),
-        fc
-          .tuple(fc.constant(undefined), fc.integer({ min: 1, max: 64 }))
-          .map(([, max]) => ({ kind: `max` as const, max })),
-        fc
-          .tuple(fc.nat({ max: 30 }), fc.integer({ min: 1, max: 60 }))
-          .filter(([min, max]) => min <= max)
-          .map(([min, max]) => ({ kind: `range` as const, min, max })),
-        fc.nat({ max: 32 }).map((n) => ({ kind: `exact` as const, len: n })),
-        fc.constant({ kind: `nonEmpty` as const }),
-        fc.constant({ kind: `empty` as const })
-      ),
-      { nil: undefined }
-    )
-  })
-  .filter(({ formatKey, bounds }) => {
-    if (formatKey === undefined || bounds === undefined) return true;
-    const fmt = formats[formatKey];
-    if (bounds.kind === `empty`) return false;
-    if (
-      formatKey === `imei` &&
-      bounds.kind === `exact` &&
-      bounds.len !== 15 &&
-      bounds.len !== 18
-    ) {
-      return false;
-    }
-    if (
-      formatKey === `bic` &&
-      bounds.kind === `exact` &&
-      bounds.len !== 8 &&
-      bounds.len !== 11
-    ) {
-      return false;
-    }
-    if (bounds.kind === `exact`) {
-      return bounds.len >= fmt.minLen && bounds.len <= fmt.maxLen;
-    }
-    if (bounds.kind === `range`) {
-      return bounds.min <= fmt.maxLen && bounds.max >= fmt.minLen;
-    }
-    if (bounds.kind === `max`) return bounds.max >= fmt.minLen;
-    if (bounds.kind === `min`) return bounds.min <= fmt.maxLen;
-    return true;
-  })
-  .map(({ formatKey, bounds }) => {
-    const items: StringPipeItem[] = [];
-    if (formatKey) items.push(formats[formatKey].build());
-    if (bounds) {
-      switch (bounds.kind) {
-        case `min`: {
-          items.push(v.minLength(bounds.min));
-          break;
-        }
-        case `max`: {
-          items.push(v.maxLength(bounds.max));
-          break;
-        }
-        case `range`: {
-          items.push(v.minLength(bounds.min), v.maxLength(bounds.max));
-          break;
-        }
-        case `exact`: {
-          items.push(v.length(bounds.len));
-          break;
-        }
-        case `nonEmpty`: {
-          items.push(v.nonEmpty());
-          break;
-        }
-        case `empty`: {
-          items.push(v.empty());
-          break;
-        }
-        default: {
-          throw new Error(
-            `Unhandled bounds: ${String(bounds satisfies never)}`
-          );
+const stringSchemaArb = (
+  formatKey: FormatKey | undefined
+): fc.Arbitrary<v.GenericSchema<string>> =>
+  fc
+    .record({
+      formatKey: fc.constant(formatKey),
+      bounds: fc.option(
+        fc.oneof(
+          fc
+            .tuple(fc.nat({ max: 64 }), fc.constant(undefined))
+            .map(([min]) => ({ kind: `min` as const, min })),
+          fc
+            .tuple(fc.constant(undefined), fc.integer({ min: 1, max: 64 }))
+            .map(([, max]) => ({ kind: `max` as const, max })),
+          fc
+            .tuple(fc.nat({ max: 30 }), fc.integer({ min: 1, max: 60 }))
+            .filter(([min, max]) => min <= max)
+            .map(([min, max]) => ({ kind: `range` as const, min, max })),
+          fc.nat({ max: 32 }).map((n) => ({ kind: `exact` as const, len: n })),
+          fc.constant({ kind: `nonEmpty` as const }),
+          fc.constant({ kind: `empty` as const })
+        ),
+        { nil: undefined }
+      )
+    })
+    .filter(({ bounds }) => {
+      if (formatKey === undefined || bounds === undefined) return true;
+      const fmt = formats[formatKey];
+      if (bounds.kind === `empty`) return false;
+      if (
+        formatKey === `imei` &&
+        bounds.kind === `exact` &&
+        bounds.len !== 15 &&
+        bounds.len !== 18
+      ) {
+        return false;
+      }
+      if (
+        formatKey === `bic` &&
+        bounds.kind === `exact` &&
+        bounds.len !== 8 &&
+        bounds.len !== 11
+      ) {
+        return false;
+      }
+      if (bounds.kind === `exact`) {
+        return bounds.len >= fmt.minLen && bounds.len <= fmt.maxLen;
+      }
+      if (bounds.kind === `range`) {
+        return bounds.min <= fmt.maxLen && bounds.max >= fmt.minLen;
+      }
+      if (bounds.kind === `max`) return bounds.max >= fmt.minLen;
+      if (bounds.kind === `min`) return bounds.min <= fmt.maxLen;
+      return true;
+    })
+    .map(({ bounds }) => {
+      const items: StringPipeItem[] = [];
+      if (formatKey) items.push(formats[formatKey].build());
+      if (bounds) {
+        switch (bounds.kind) {
+          case `min`: {
+            items.push(v.minLength(bounds.min));
+            break;
+          }
+          case `max`: {
+            items.push(v.maxLength(bounds.max));
+            break;
+          }
+          case `range`: {
+            items.push(v.minLength(bounds.min), v.maxLength(bounds.max));
+            break;
+          }
+          case `exact`: {
+            items.push(v.length(bounds.len));
+            break;
+          }
+          case `nonEmpty`: {
+            items.push(v.nonEmpty());
+            break;
+          }
+          case `empty`: {
+            items.push(v.empty());
+            break;
+          }
+          default: {
+            throw new Error(
+              `Unhandled bounds: ${String(bounds satisfies never)}`
+            );
+          }
         }
       }
-    }
-    const schema: v.GenericSchema<string> =
-      items.length === 0
-        ? v.string()
-        : (v.pipe(v.string(), ...items) as v.GenericSchema<string>);
-    return schema;
-  });
+      const schema: v.GenericSchema<string> =
+        items.length === 0
+          ? v.string()
+          : (v.pipe(v.string(), ...items) as v.GenericSchema<string>);
+      return schema;
+    });
 
 describe(`mockString`, () => {
   describe(`hand-written cases`, () => {
@@ -182,6 +200,7 @@ describe(`mockString`, () => {
       v.pipe(v.string(), v.isoTimeSecond()),
       v.pipe(v.string(), v.isoTimestamp()),
       v.pipe(v.string(), v.isoWeek()),
+      v.pipe(v.string(), v.ksuid()),
       v.pipe(v.string(), v.mac()),
       v.pipe(v.string(), v.octal()),
       v.pipe(v.string(), v.ulid()),
@@ -270,15 +289,18 @@ describe(`mockString`, () => {
   });
 
   describe(`property-based`, () => {
-    it(`every mock value round-trips through Valibot's parse`, () => {
-      fc.assert(
-        fc.property(stringSchemaArb, (schema) => {
-          const value = mock(schema);
-          expect(v.parse(schema, value)).toBe(value);
-        }),
-        { numRuns: 200 }
-      );
-    });
+    it.each([undefined, ...formatKeys])(
+      `every mock value round-trips through Valibot's parse (format: %s)`,
+      (formatKey) => {
+        fc.assert(
+          fc.property(stringSchemaArb(formatKey), (schema) => {
+            const value = mock(schema);
+            expect(v.parse(schema, value)).toBe(value);
+          }),
+          { numRuns: 20 }
+        );
+      }
+    );
 
     it(`startsWith / endsWith / includes constraints are honored`, () => {
       fc.assert(
@@ -439,6 +461,198 @@ describe(`mockString`, () => {
         const result = mock(schema);
         expect(v.safeParse(schema, result).success).toBe(true);
       }
+    });
+  });
+
+  describe(`edge cases — code point and whitespace actions`, () => {
+    // Valibot 1.5 added the code point actions and 1.6 added `trimmed` / `nonTrimmed`. An action Valimock has no handler for is skipped with a warning, so its constraint goes unenforced and the mock fails the schema it was generated from.
+    it.each([
+      [`codePoints`, v.pipe(v.string(), v.codePoints(3))],
+      [`minCodePoints`, v.pipe(v.string(), v.minCodePoints(40))],
+      [`maxCodePoints`, v.pipe(v.string(), v.maxCodePoints(2))],
+      [
+        `notCodePoints`,
+        v.pipe(
+          v.string(),
+          v.minCodePoints(4),
+          v.maxCodePoints(5),
+          v.notCodePoints(4)
+        )
+      ],
+      // The regex lets RandExp emit edge spaces that `trimmed` must strip.
+      [`trimmed`, v.pipe(v.string(), v.regex(/^ ?[a-z]{3} ?$/u), v.trimmed())],
+      [`nonTrimmed`, v.pipe(v.string(), v.nonTrimmed())],
+      [
+        `nonTrimmed with bounds`,
+        v.pipe(v.string(), v.length(4), v.nonTrimmed())
+      ]
+    ])(`%s: every mock passes the schema without warnings`, (_, schema) => {
+      const { mock: warnMock, warnings } = captureWarnings();
+      for (let i = 0; i < 30; i++) {
+        const result = warnMock(schema);
+        expect(v.parse(schema, result)).toBe(result);
+      }
+      expect(warnings).toStrictEqual([]);
+    });
+  });
+
+  describe(`edge cases — size units on non-ASCII content`, () => {
+    // Valibot counts bytes, code points and graphemes, not `.length`. For emoji or accented text the four differ, so measuring everything as `.length` rejects valid values (an emoji is two code units but one grapheme) or splits a surrogate pair when truncating.
+    it.each([
+      [
+        `emoji with graphemes(1)`,
+        v.pipe(v.string(), v.emoji(), v.graphemes(1))
+      ],
+      [
+        `maxBytes with maxGraphemes, the Lexicon shape`,
+        v.pipe(
+          v.string(),
+          v.regex(/^(?:😀|é|a){1,100}$/u),
+          v.maxBytes(40),
+          v.maxGraphemes(30)
+        )
+      ],
+      [
+        `exact graphemes over surrogate pairs`,
+        v.pipe(v.string(), v.regex(/^(?:😀|é){30,60}$/u), v.graphemes(30))
+      ],
+      [
+        `code point bounds over surrogate pairs`,
+        v.pipe(
+          v.string(),
+          v.regex(/^(?:😀){3,10}$/u),
+          v.minCodePoints(3),
+          v.maxCodePoints(5)
+        )
+      ]
+    ])(`%s`, (_, schema) => {
+      expectValidWithoutWarnings(schema);
+    });
+  });
+
+  describe(`edge cases — nonTrimmed with other constraints`, () => {
+    // `nonTrimmed` needs whitespace at either end, so a prefix or suffix that owns one edge should push it to the other edge, and tight length bounds should replace a character rather than give up.
+    it.each([
+      [`startsWith`, v.pipe(v.string(), v.startsWith(`a`), v.nonTrimmed())],
+      [`endsWith`, v.pipe(v.string(), v.endsWith(`z`), v.nonTrimmed())],
+      [
+        `startsWith and an exact length`,
+        v.pipe(v.string(), v.startsWith(`a`), v.length(3), v.nonTrimmed())
+      ],
+      [`a pinned value`, v.pipe(v.string(), v.value(` x `), v.nonTrimmed())],
+      [
+        `a regex allowing a trailing space`,
+        v.pipe(v.string(), v.regex(/^[a-z]{2,5} ?$/u), v.nonTrimmed())
+      ]
+    ])(`%s`, (_, schema) => {
+      expectValidWithoutWarnings(schema);
+    });
+
+    // When no value can satisfy the pipe the mock must say so instead of returning something the schema rejects.
+    it.each([
+      [
+        `startsWith and endsWith own both edges`,
+        v.pipe(v.string(), v.startsWith(`a`), v.endsWith(`z`), v.nonTrimmed())
+      ],
+      [
+        `a pinned value without whitespace`,
+        v.pipe(v.string(), v.value(`x`), v.nonTrimmed())
+      ],
+      [`trimmed`, v.pipe(v.string(), v.trimmed(), v.nonTrimmed())]
+    ])(`%s: warns`, (_, schema) => {
+      expectUnsatisfiableWarning(schema);
+    });
+  });
+
+  describe(`edge cases — string transformations`, () => {
+    // Valimock returns the pipe's output, and `parse` must hand that value back unchanged, so a mock for a transforming pipe has to be a value the transformation leaves alone: lowercase for `toLowerCase`, already snake_case for `toSnakeCase`, and so on.
+    it.each([
+      [`trim`, v.pipe(v.string(), v.regex(/^ ?[a-z]{3} ?$/u), v.trim())],
+      [
+        `trimStart`,
+        v.pipe(v.string(), v.regex(/^ ?[a-z]{3}$/u), v.trimStart())
+      ],
+      [`trimEnd`, v.pipe(v.string(), v.regex(/^[a-z]{3} ?$/u), v.trimEnd())],
+      [
+        `toLowerCase on a format`,
+        v.pipe(v.string(), v.email(), v.toLowerCase())
+      ],
+      [
+        `toUpperCase with padding`,
+        v.pipe(v.string(), v.minLength(10), v.toUpperCase())
+      ],
+      [
+        `normalize`,
+        v.pipe(v.string(), v.examples([`café`]), v.normalize(`NFD`))
+      ],
+      [
+        `toSnakeCase`,
+        v.pipe(v.string(), v.examples([`Hello World`]), v.toSnakeCase())
+      ],
+      [
+        `toCamelCase`,
+        v.pipe(v.string(), v.examples([`Hello World`]), v.toCamelCase())
+      ],
+      [
+        `toKebabCase`,
+        v.pipe(v.string(), v.examples([`Hello World`]), v.toKebabCase())
+      ],
+      [`toPascalCase`, v.pipe(v.string(), v.toPascalCase())],
+      [`toMinValue`, v.pipe(v.string(), v.toMinValue(`m`))],
+      [`toMaxValue`, v.pipe(v.string(), v.toMaxValue(`c`))]
+    ])(`%s`, (_, schema) => {
+      expectValidWithoutWarnings(schema);
+    });
+
+    it(`a transformation that contradicts a validation warns`, () => {
+      expectUnsatisfiableWarning(
+        v.pipe(v.string(), v.startsWith(`A`), v.toLowerCase())
+      );
+    });
+  });
+
+  describe(`edge cases — lexicographic bounds`, () => {
+    // `minValue` and friends accept strings and compare them lexicographically; a random word lands on the wrong side about half the time.
+    it.each([
+      [`minValue`, v.pipe(v.string(), v.minValue(`m`))],
+      [`gtValue`, v.pipe(v.string(), v.gtValue(`zz`))],
+      [`maxValue`, v.pipe(v.string(), v.maxValue(`c`))],
+      [`ltValue`, v.pipe(v.string(), v.ltValue(`c`))],
+      [`a narrow range`, v.pipe(v.string(), v.minValue(`c`), v.ltValue(`d`))]
+    ])(`%s`, (_, schema) => {
+      expectValidWithoutWarnings(schema);
+    });
+  });
+
+  describe(`edge cases — word actions on their own`, () => {
+    // Without a max, `minWords` asked faker for up to MAX_SAFE_INTEGER words and threw; `notWords` alone was never checked.
+    it.each([
+      [`minWords`, v.pipe(v.string(), v.minWords(`en`, 3))],
+      [`notWords`, v.pipe(v.string(), v.notWords(`en`, 1))]
+    ])(`%s`, (_, schema) => {
+      expectValidWithoutWarnings(schema);
+    });
+  });
+
+  describe(`edge cases — pinned and example values`, () => {
+    it(`examples are used as the generated value`, () => {
+      // Valibot stores examples on `examples`, so reading `requirement` never found them.
+      const schema = v.pipe(v.string(), v.examples([`first`, `second`]));
+      for (let i = 0; i < 20; i++) {
+        expect([`first`, `second`]).toContain(mock(schema));
+      }
+    });
+
+    it(`values picks an entry the rest of the pipe accepts`, () => {
+      expectValidWithoutWarnings(
+        v.pipe(v.string(), v.values([`a`, `long enough`]), v.minLength(3))
+      );
+    });
+
+    it(`a pinned value the pipe rejects warns`, () => {
+      expectUnsatisfiableWarning(
+        v.pipe(v.string(), v.value(`x`), v.minLength(5))
+      );
     });
   });
 

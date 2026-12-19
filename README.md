@@ -196,30 +196,46 @@ jsdom). The `onWarn` sink surfaces a notice in those cases.
 
 #### String
 
-| `base64` | `bic` | `bytes` | `creditCard` | `cuid2` | `decimal` | `digits` | `domain` | `email` | `emoji` | `empty` | `endsWith` | `excludes` |
-| :------: | :---: | :-----: | :----------: | :-----: | :-------: | :------: | :------: | :-----: | :-----: | :-----: | :--------: | :--------: |
-|    ✔     |   ✔   |    ✔    |      ✔       |    ✔    |     ✔     |    ✔     |    ✔     |    ✔    |    ✔    |    ✔    |     ✔      |     ✔      |
+| `base64` | `bic` | `bytes` | `codePoints` | `creditCard` | `cuid2` | `decimal` | `digits` | `domain` | `email` | `emoji` | `empty` | `endsWith` |
+| :------: | :---: | :-----: | :----------: | :----------: | :-----: | :-------: | :------: | :------: | :-----: | :-----: | :-----: | :--------: |
+|    ✔     |   ✔   |    ✔    |      ✔       |      ✔       |    ✔    |     ✔     |    ✔     |    ✔     |    ✔    |    ✔    |    ✔    |     ✔      |
 
-| `graphemes` | `hash` | `hexColor` | `hexadecimal` | `imei` | `includes` | `ip` | `ipv4` | `ipv6` | `isbn` | `isoDate` | `isoDateTime` | `isoDateTimeSecond` |
-| :---------: | :----: | :--------: | :-----------: | :----: | :--------: | :--: | :----: | :----: | :----: | :-------: | :-----------: | :-----------------: |
-|      ✔      |   ✔    |     ✔      |       ✔       |   ✔    |     ✔      |  ✔   |   ✔    |   ✔    |   ✔    |     ✔     |       ✔       |          ✔          |
+| `excludes` | `graphemes` | `gtValue` | `hash` | `hexColor` | `hexadecimal` | `imei` | `includes` | `ip` | `ipv4` | `ipv6` | `isbn` | `isoDate` |
+| :--------: | :---------: | :-------: | :----: | :--------: | :-----------: | :----: | :--------: | :--: | :----: | :----: | :----: | :-------: |
+|     ✔      |      ✔      |     ✔     |   ✔    |     ✔      |       ✔       |   ✔    |     ✔      |  ✔   |   ✔    |   ✔    |   ✔    |     ✔     |
 
-| `isoTime` | `isoTimeSecond` | `isoTimestamp` | `isoWeek` | `isrc` | `jwsCompact` | `length` | `mac` | `mac48` | `mac64` | `maxBytes` | `maxGraphemes` | `maxLength` |
-| :-------: | :-------------: | :------------: | :-------: | :----: | :----------: | :------: | :---: | :-----: | :-----: | :--------: | :------------: | :---------: |
-|     ✔     |        ✔        |       ✔        |     ✔     |   ✔    |      ✔       |    ✔     |   ✔   |    ✔    |    ✔    |     ✔      |       ✔        |      ✔      |
+| `isoDateTime` | `isoDateTimeSecond` | `isoTime` | `isoTimeSecond` | `isoTimestamp` | `isoWeek` | `isrc` | `jwsCompact` | `ksuid` | `length` | `ltValue` | `mac` | `mac48` |
+| :-----------: | :-----------------: | :-------: | :-------------: | :------------: | :-------: | :----: | :----------: | :-----: | :------: | :-------: | :---: | :-----: |
+|       ✔       |          ✔          |     ✔     |        ✔        |       ✔        |     ✔     |   ✔    |      ✔       |    ✔    |    ✔     |     ✔     |   ✔   |    ✔    |
 
-| `maxWords` | `minBytes` | `minGraphemes` | `minLength` | `minWords` | `nanoid` | `nonEmpty` | `notBytes` | `notGraphemes` | `notLength` | `notValue` | `notValues` | `notWords` |
-| :--------: | :--------: | :------------: | :---------: | :--------: | :------: | :--------: | :--------: | :------------: | :---------: | :--------: | :---------: | :--------: |
-|     ✔      |     ✔      |       ✔        |      ✔      |     ✔      |    ✔     |     ✔      |     ✔      |       ✔        |      ✔      |     ✔      |      ✔      |     ✔      |
+| `mac64` | `maxBytes` | `maxCodePoints` | `maxGraphemes` | `maxLength` | `maxValue` | `maxWords` | `minBytes` | `minCodePoints` | `minGraphemes` | `minLength` | `minValue` | `minWords` |
+| :-----: | :--------: | :-------------: | :------------: | :---------: | :--------: | :--------: | :--------: | :-------------: | :------------: | :---------: | :--------: | :--------: |
+|    ✔    |     ✔      |        ✔        |       ✔        |      ✔      |     ✔      |     ✔      |     ✔      |        ✔        |       ✔        |      ✔      |     ✔      |     ✔      |
 
-| `octal` | `regex` | `rfcEmail` | `slug` | `startsWith` | `ulid` | `url` | `uuid` | `value` | `values` | `words` |
-| :-----: | :-----: | :--------: | :----: | :----------: | :----: | :---: | :----: | :-----: | :------: | :-----: |
-|    ✔    |    ✔    |     ✔      |   ✔    |      ✔       |   ✔    |   ✔   |   ✔    |    ✔    |    ✔     |    ✔    |
+| `nanoid` | `nonEmpty` | `nonTrimmed` | `notBytes` | `notCodePoints` | `notGraphemes` | `notLength` | `notValue` | `notValues` | `notWords` | `octal` | `regex` | `rfcEmail` |
+| :------: | :--------: | :----------: | :--------: | :-------------: | :------------: | :---------: | :--------: | :---------: | :--------: | :-----: | :-----: | :--------: |
+|    ✔     |     ✔      |      ✔       |     ✔      |        ✔        |       ✔        |      ✔      |     ✔      |      ✔      |     ✔      |    ✔    |    ✔    |     ✔      |
 
-Not yet implemented (string): `notEntries`. The `bytes` / `graphemes` /
-`words` families currently treat each unit as `.length` (correct for ASCII
-output, approximate for multi-byte content); a future enhancement may
-distinguish them via `Intl.Segmenter`.
+| `slug` | `startsWith` | `trimmed` | `ulid` | `url` | `uuid` | `value` | `values` | `words` |
+| :----: | :----------: | :-------: | :----: | :---: | :----: | :-----: | :------: | :-----: |
+|   ✔    |      ✔       |     ✔     |   ✔    |   ✔   |   ✔    |    ✔    |    ✔     |    ✔    |
+
+Sizes are counted the way Valibot counts them: UTF-16 code units for the `length` family, UTF-8 bytes, code points, grapheme clusters, and words segmented with the action's locales. Generators aim at the ASCII reading of these bounds, where all four units agree; a non-ASCII value (an emoji, or accented text from a regex or `examples`) is measured in each unit and truncated a whole grapheme cluster at a time, so a surrogate pair is never split. `minValue`, `maxValue`, `gtValue` and `ltValue` compare strings lexicographically, as Valibot does when the requirement is a string.
+
+#### String transformations
+
+| `normalize` | `toCamelCase` | `toKebabCase` | `toLowerCase` | `toMaxValue` | `toMinValue` | `toPascalCase` | `toSnakeCase` | `toUpperCase` | `trim` | `trimEnd` | `trimStart` |
+| :---------: | :-----------: | :-----------: | :-----------: | :----------: | :----------: | :------------: | :-----------: | :-----------: | :----: | :-------: | :---------: |
+|      ✔      |       ✔       |       ✔       |       ✔       |      ✔       |      ✔       |       ✔        |       ✔       |       ✔       |   ✔    |     ✔     |      ✔      |
+
+Valimock returns the pipe's output, and `parse` has to hand that value back unchanged, so a mock for a transforming pipe is a value each transformation leaves as it is: lowercase for `toLowerCase`, already snake_case for `toSnakeCase`, at least the requirement for `toMinValue`. Valimock applies the transformation with Valibot's own code to get there. A format value is transformed only when the format action still accepts the result (an email lowercases cleanly; a BIC does not), otherwise generation retries.
+
+Not supported (string), because no general strategy exists:
+
+- `check` and `rawCheck` run an arbitrary predicate; Valimock warns and ignores them. `guard` does the same but is typed as a transformation, so it is ignored without a warning. Give such a field a `stringMap` or `customMocks` entry.
+- `transform` and `rawTransform` run arbitrary code, `toNumber`, `toBigint`, `toBoolean`, `toDate`, `parseJson` and `parseBoolean` change the output type, and `stringifyJson` always adds quotes, so no string comes back from `parse` unchanged. Valimock ignores these without a warning, as it does every transformation it does not handle.
+
+(`notEntries` is an object action and does not apply to strings.)
 
 When Valimock encounters an action it doesn't know how to handle inside a
 string pipe, it emits an `onWarn` notice and ignores the action — the

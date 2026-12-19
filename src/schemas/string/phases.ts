@@ -1,4 +1,5 @@
 import RandExp from "randexp";
+import { runAction } from "../../utils/runAction.js";
 import { walkPipe } from "../../utils/walkPipe.js";
 import { unhandledValidation } from "../../utils/warnings.js";
 import { actionHandlers } from "./actionHandlers.js";
@@ -13,7 +14,8 @@ import {
   DEFAULT_MAX_LENGTH,
   ENFORCE_RETRY_BUDGET,
   type FormatGenerator,
-  type StringContext
+  type StringContext,
+  type StringUnit
 } from "./types.js";
 
 /** Extra context the `generate` phase needs but Context shouldn't expose to handlers. */
@@ -67,7 +69,8 @@ export const generate = (
   // format generator, since format outputs (emails, uuids) aren't multi-word.
   if (ctx.wordCountSet) {
     const lo = Math.max(1, ctx.wordBounds.min);
-    const hi = Math.max(lo, ctx.wordBounds.max);
+    // Without a max (minWords / notWords alone) the bound is MAX_SAFE_INTEGER, which faker cannot build an array of; ten words past the minimum is plenty.
+    const hi = Math.max(lo, Math.min(ctx.wordBounds.max, lo + 10));
     let count = ctx.faker.number.int({ min: lo, max: hi });
     // Avoid forbidden counts by nudging within bounds.
     while (ctx.forbiddenWordCounts.has(count) && count + 1 <= hi) count += 1;
@@ -103,6 +106,144 @@ export const generate = (
   return ctx.faker.lorem.word();
 };
 
+const UNITS: readonly StringUnit[] = [
+  `length`,
+  `bytes`,
+  `code_points`,
+  `graphemes`
+];
+
+let byteEncoder: TextEncoder | undefined;
+let graphemeSegmenter: Intl.Segmenter | undefined;
+
+/** The value's grapheme clusters, segmented as Valibot's `_getGraphemeCount` does. */
+const graphemesOf = (value: string): string[] => {
+  graphemeSegmenter ??= new Intl.Segmenter();
+  return Array.from(
+    graphemeSegmenter.segment(value),
+    (segment) => segment.segment
+  );
+};
+
+/** Size of `value` in `unit`, matching Valibot's `_getByteCount`, `_getCodePointCount` and `_getGraphemeCount`. */
+const countUnit = (value: string, unit: StringUnit): number => {
+  if (unit === `bytes`) {
+    byteEncoder ??= new TextEncoder();
+    return byteEncoder.encode(value).length;
+  }
+  if (unit === `code_points`) {
+    // A surrogate pair is one code point; a lone surrogate counts as one.
+    let count = value.length;
+    for (let i = 0; i < value.length - 1; i++) {
+      if ((value.codePointAt(i) ?? 0) > 0xff_ff) {
+        i++;
+        count--;
+      }
+    }
+    return count;
+  }
+  if (unit === `graphemes`) return graphemesOf(value).length;
+  return value.length;
+};
+
+/** True when every unit counts the same as `.length`: ASCII, with no CR LF pair (one grapheme). */
+const isUniform = (value: string): boolean => {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) > 0x7f) return false;
+  }
+  return !value.includes(`\r\n`);
+};
+
+/** Checks `value` against the exact unit constraints: upper bounds only, or all of them. */
+const fitsUnits = (
+  value: string,
+  ctx: StringContext,
+  checkMin: boolean
+): boolean => {
+  let uniform: boolean | undefined;
+  for (const unit of UNITS) {
+    const { min, max, forbidden } = ctx.units[unit];
+    if (
+      max === Infinity &&
+      (!checkMin || (min === 0 && forbidden.size === 0))
+    ) {
+      continue;
+    }
+    uniform ??= isUniform(value);
+    const size = uniform ? value.length : countUnit(value, unit);
+    if (size > max) return false;
+    if (checkMin && (size < min || forbidden.has(size))) return false;
+  }
+  return true;
+};
+
+/** How many ASCII characters `value` needs to reach every lower bound (each adds one to every unit). */
+const sizeDeficit = (value: string, ctx: StringContext): number => {
+  if (isUniform(value)) return ctx.bounds.min - value.length;
+  let deficit = 0;
+  for (const unit of UNITS) {
+    const { min } = ctx.units[unit];
+    if (min > 0) deficit = Math.max(deficit, min - countUnit(value, unit));
+  }
+  return deficit;
+};
+
+/**
+ * Cut `value` down to the upper bounds, keeping an `endsWith` tail. ASCII is sliced against `bounds` as before; anything else drops whole grapheme clusters until every exact unit bound holds, so an emoji or accented letter is never split.
+ */
+const truncate = (value: string, ctx: StringContext): string => {
+  const keepTail =
+    ctx.endsWith !== undefined && value.endsWith(ctx.endsWith)
+      ? ctx.endsWith
+      : ``;
+  if (isUniform(value)) {
+    if (value.length <= ctx.bounds.max) return value;
+    return (
+      value.slice(0, Math.max(0, ctx.bounds.max - keepTail.length)) + keepTail
+    );
+  }
+  const head = graphemesOf(value.slice(0, value.length - keepTail.length));
+  let out = value;
+  while (head.length > 0 && !fitsUnits(out, ctx, false)) {
+    head.pop();
+    out = head.join(``) + keepTail;
+  }
+  return out;
+};
+
+/**
+ * Give a value edge whitespace for `nonTrimmed`: a space at the start unless a `startsWith` prefix owns it, else at the end unless an `endsWith` suffix does. It is added when the bounds leave room, and replaces the edge grapheme when they do not. With both edges owned the value is left alone for `satisfies` to judge.
+ */
+const addEdgeWhitespace = (value: string, ctx: StringContext): string => {
+  const atStart = ctx.startsWith === undefined;
+  if (!atStart && ctx.endsWith !== undefined) return value;
+  const grown = atStart ? ` ${value}` : `${value} `;
+  const fits = isUniform(grown)
+    ? grown.length <= ctx.bounds.max
+    : fitsUnits(grown, ctx, false);
+  if (fits || value === ``) return grown;
+  const graphemes = graphemesOf(value);
+  return atStart
+    ? ` ${graphemes.slice(1).join(``)}`
+    : `${graphemes.slice(0, -1).join(``)} `;
+};
+
+const applyTransforms = (value: string, ctx: StringContext): string => {
+  let out = value;
+  for (const transform of ctx.transforms) out = transform(out);
+  return out;
+};
+
+const isAboveLower = (
+  value: string,
+  lower: { value: string; inclusive: boolean }
+): boolean => (lower.inclusive ? value >= lower.value : value > lower.value);
+
+const isBelowUpper = (
+  value: string,
+  upper: { value: string; inclusive: boolean }
+): boolean => (upper.inclusive ? value <= upper.value : value < upper.value);
+
 /**
  * Phase 3 — make the candidate satisfy the resolved bounds.
  * Below min: pad with alpha. Above max: truncate, preserving startsWith /
@@ -117,7 +258,14 @@ export const generate = (
  * warning rather than emitting an invalid value.
  */
 export const enforce = (value: string, ctx: StringContext): string => {
-  if (ctx.format !== undefined) return value;
+  if (ctx.format !== undefined) {
+    // A transformed format value is kept only if the format action still accepts it (an email lowercases cleanly; a BIC does not).
+    if (ctx.transforms.length === 0 || ctx.formatAction === undefined) {
+      return value;
+    }
+    const transformed = applyTransforms(value, ctx);
+    return runAction(ctx.formatAction, transformed)?.ok ? transformed : value;
+  }
 
   let out = value;
 
@@ -131,31 +279,44 @@ export const enforce = (value: string, ctx: StringContext): string => {
     if (!out.includes(required)) out += required;
   }
 
-  if (out.length < ctx.bounds.min) {
-    out += ctx.faker.string.alpha(ctx.bounds.min - out.length);
+  // Prefixing the lower bound keeps the value at or above it, and dropping the upper bound's last code unit by one keeps it below that bound whatever padding follows.
+  const { lowerValue: lower, upperValue: upper } = ctx;
+  if (lower !== undefined && !isAboveLower(out, lower)) {
+    out = lower.value + (out === `` ? ctx.faker.string.alpha(1) : out);
   }
-  if (out.length > ctx.bounds.max) {
-    // Truncate while preserving startsWith / endsWith requirements where possible.
-    if (ctx.endsWith !== undefined && out.endsWith(ctx.endsWith)) {
-      const keepTail = ctx.endsWith;
-      const room = Math.max(0, ctx.bounds.max - keepTail.length);
-      out = out.slice(0, room) + keepTail;
-    } else {
-      out = out.slice(0, ctx.bounds.max);
+  if (upper !== undefined && !isBelowUpper(out, upper)) {
+    const last = upper.value.charCodeAt(upper.value.length - 1);
+    out =
+      upper.value.slice(0, -1) +
+      (last > 0 ? String.fromCharCode(last - 1) : ``);
+  }
+
+  const deficit = sizeDeficit(out, ctx);
+  if (deficit > 0) out += ctx.faker.string.alpha(deficit);
+  out = truncate(out, ctx);
+
+  // Transforms can shorten the value (a trim, a case change that drops separators), so pad once more and re-apply them.
+  if (ctx.transforms.length > 0) {
+    out = applyTransforms(out, ctx);
+    const shortBy = sizeDeficit(out, ctx);
+    if (shortBy > 0) {
+      out = applyTransforms(out + ctx.faker.string.alpha(shortBy), ctx);
     }
+  }
+
+  if (ctx.requireEdgeWhitespace && out === out.trim()) {
+    out = addEdgeWhitespace(out, ctx);
   }
 
   return out;
 };
 
 /**
- * Approximate Valibot's `Intl.Segmenter({granularity: "word"})` count using
- * Intl.Segmenter when available, falling back to a `/\S+/g` match. For our
- * lorem output the two agree.
+ * Count words the way Valibot's `_getWordCount` does, with the word actions' locales, falling back to a `/\S+/g` match without Intl.Segmenter.
  */
-const countWords = (value: string): number => {
+const countWords = (value: string, locales: Intl.LocalesArgument): number => {
   if (typeof Intl !== `undefined` && `Segmenter` in Intl) {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: `word` });
+    const segmenter = new Intl.Segmenter(locales, { granularity: `word` });
     let count = 0;
     for (const seg of segmenter.segment(value)) if (seg.isWordLike) count++;
     return count;
@@ -165,10 +326,7 @@ const countWords = (value: string): number => {
 
 /** True iff `value` satisfies every constraint encoded in `ctx`. */
 export const satisfies = (value: string, ctx: StringContext): boolean => {
-  if (value.length < ctx.bounds.min || value.length > ctx.bounds.max) {
-    return false;
-  }
-  if (ctx.forbiddenLengths.has(value.length)) return false;
+  if (!fitsUnits(value, ctx, true)) return false;
   if (ctx.forbiddenValues.has(value)) return false;
   if (ctx.regex && !ctx.regex.test(value)) return false;
   if (ctx.startsWith !== undefined && !value.startsWith(ctx.startsWith)) {
@@ -179,8 +337,18 @@ export const satisfies = (value: string, ctx: StringContext): boolean => {
     if (!value.includes(required)) return false;
   }
   for (const banned of ctx.excludes) if (value.includes(banned)) return false;
+  if (ctx.requireEdgeWhitespace && value === value.trim()) return false;
+  for (const transform of ctx.transforms) {
+    if (transform(value) !== value) return false;
+  }
+  if (ctx.lowerValue !== undefined && !isAboveLower(value, ctx.lowerValue)) {
+    return false;
+  }
+  if (ctx.upperValue !== undefined && !isBelowUpper(value, ctx.upperValue)) {
+    return false;
+  }
   if (ctx.wordCountSet) {
-    const count = countWords(value);
+    const count = countWords(value, ctx.wordLocales);
     if (count < ctx.wordBounds.min || count > ctx.wordBounds.max) return false;
     if (ctx.forbiddenWordCounts.has(count)) return false;
   }

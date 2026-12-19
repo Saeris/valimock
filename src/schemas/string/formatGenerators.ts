@@ -409,6 +409,9 @@ export const formatGenerators: Record<string, (ctx: StringContext) => string> =
       return `aa.bb.cc`;
     },
 
+    // KSUID (Valibot v1.5): exactly 27 base62 characters, /^[a-zA-Z0-9]{27}$/.
+    ksuid: (ctx) => ctx.faker.string.alphanumeric({ length: 27 }),
+
     // Valibot's ISO regexes are strict; produce exactly what each one accepts.
     // These are all fixed-length so bounds either match or generation is unsatisfiable.
     // iso_date              : YYYY-MM-DD                       (10)

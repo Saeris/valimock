@@ -457,14 +457,10 @@ export class Valimock {
       v.ErrorMessage<v.IntersectIssue> | undefined
     >
   ): v.InferOutput<typeof schema> =>
-    // `generateIntersect` returns `unknown` (it deep-merges arbitrary option
-    // outputs); its runtime result satisfies the schema's inferred output by
-    // construction, verified by the intersect round-trip tests.
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     generateIntersect(schema, {
       mockItem: (item) => this.#mock(item),
       onWarn: this.options.onWarn
-    }) as v.InferOutput<typeof schema>;
+    });
 
   #mockLiteral = (
     schema: v.LiteralSchema<

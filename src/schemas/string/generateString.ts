@@ -13,7 +13,8 @@ import {
   type ActionHandler,
   DEFAULT_MAX_LENGTH,
   type FormatGenerator,
-  type StringContext
+  type StringContext,
+  type UnitBounds
 } from "./types.js";
 
 /**
@@ -34,8 +35,24 @@ const isTriviallySatisfiable = (ctx: StringContext): boolean =>
   ctx.forbiddenLengths.size === 0 &&
   ctx.forbiddenValues.size === 0 &&
   !ctx.wordCountSet &&
+  !ctx.requireEdgeWhitespace &&
+  ctx.transforms.length === 0 &&
+  ctx.lowerValue === undefined &&
+  ctx.upperValue === undefined &&
   ctx.bounds.min === 0 &&
   ctx.bounds.max >= DEFAULT_MAX_LENGTH;
+
+/** Unbounded size constraint for one unit. */
+const unbounded = (): UnitBounds => ({
+  min: 0,
+  max: Infinity,
+  forbidden: new Set()
+});
+
+const unsatisfiedWarning = (ctx: StringContext): string =>
+  `Could not satisfy all string constraints within ${ENFORCE_RETRY_BUDGET} attempts (bounds=${JSON.stringify(
+    ctx.bounds
+  )}, format=${String(ctx.format)}, regex=${String(ctx.regex)})`;
 
 export interface GenerateStringOptions {
   faker: Faker;
@@ -91,8 +108,15 @@ export const generateString = (
     keyName: options.keyName,
     faker: options.faker,
     bounds: { min: 0, max: DEFAULT_MAX_LENGTH },
+    units: {
+      length: unbounded(),
+      bytes: unbounded(),
+      code_points: unbounded(),
+      graphemes: unbounded()
+    },
     forceEmpty: false,
     format: undefined,
+    formatAction: undefined,
     regex: undefined,
     examples: undefined,
     includes: [],
@@ -106,26 +130,39 @@ export const generateString = (
     wordBounds: { min: 0, max: Number.MAX_SAFE_INTEGER },
     forbiddenWordCounts: new Set(),
     wordCountSet: false,
+    wordLocales: undefined,
+    requireEdgeWhitespace: false,
+    transforms: [],
+    lowerValue: undefined,
+    upperValue: undefined,
     custom: {},
     warnings: []
   };
 
   collectConstraints(ctx, options.actionHandlers);
 
-  // Exact-value pin wins over everything else.
+  // Exact-value pin wins over everything else, with a warning when the rest of the pipe rejects it.
   if (ctx.exactValue !== undefined) {
+    if (!satisfies(ctx.exactValue, ctx)) {
+      ctx.warnings.push(unsatisfiedWarning(ctx));
+    }
     flushWarnings(ctx, options.onWarn);
     return ctx.exactValue;
   }
-  // Allow-list: pick a value, falling back to a non-forbidden one if any of
-  // the allowed values were ALSO marked forbidden.
+  // Allow-list: pick a value the rest of the pipe accepts, falling back to a non-forbidden one (with a warning) when none does.
   if (ctx.allowedValues && ctx.allowedValues.length > 0) {
+    const valid = ctx.allowedValues.filter((v) => satisfies(v, ctx));
     const allowed = ctx.allowedValues.filter(
       (v) => !ctx.forbiddenValues.has(v)
     );
+    if (valid.length === 0) ctx.warnings.push(unsatisfiedWarning(ctx));
     flushWarnings(ctx, options.onWarn);
     return ctx.faker.helpers.arrayElement(
-      allowed.length > 0 ? allowed : ctx.allowedValues
+      valid.length > 0
+        ? valid
+        : allowed.length > 0
+          ? allowed
+          : ctx.allowedValues
     );
   }
 
@@ -150,13 +187,14 @@ export const generateString = (
   // generators like `faker.lorem.text()` for a `text` key run past
   // DEFAULT_MAX_LENGTH, so an explicit `maxLength`/`maxGraphemes` on that
   // field would be silently exceeded. A single length check keeps the fast
-  // path honest without paying for the full retry loop.
+  // path honest without paying for the full retry loop. Non-ASCII output can
+  // still exceed a byte bound within that length, so `satisfies` checks it.
   if (!userOverride && isTriviallySatisfiable(ctx)) {
     flushWarnings(ctx, options.onWarn);
     const candidate = generate(ctx, extras);
-    return candidate.length > ctx.bounds.max
-      ? enforce(candidate, ctx)
-      : candidate;
+    return candidate.length <= ctx.bounds.max && satisfies(candidate, ctx)
+      ? candidate
+      : enforce(candidate, ctx);
   }
 
   for (let attempt = 0; attempt < ENFORCE_RETRY_BUDGET; attempt++) {
@@ -171,11 +209,7 @@ export const generateString = (
   // Budget exhausted — surface the failure but still return *something* so a
   // single bad schema doesn't fail the entire mock tree. The warning lets a
   // user opt into stricter behavior if they care.
-  ctx.warnings.push(
-    `Could not satisfy all string constraints within ${ENFORCE_RETRY_BUDGET} attempts (bounds=${JSON.stringify(
-      ctx.bounds
-    )}, format=${String(ctx.format)}, regex=${String(ctx.regex)})`
-  );
+  ctx.warnings.push(unsatisfiedWarning(ctx));
   flushWarnings(ctx, options.onWarn);
   return enforce(generate(ctx, extras), ctx);
 };
