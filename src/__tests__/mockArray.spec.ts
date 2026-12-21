@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
 import * as v from "valibot";
 import { Valimock } from "../Valimock.js";
+import { captureWarnings } from "./helpers/captureWarnings.js";
 
 const mockSchema = new Valimock({ onWarn: () => {} }).mock;
 
@@ -48,6 +49,96 @@ describe(`mockArray`, () => {
         );
       }
     );
+  });
+
+  describe(`includes`, () => {
+    // Without the element a mock fails its own schema, whatever its length.
+    it.each([
+      v.pipe(v.array(v.string()), v.includes(`admin`)),
+      v.pipe(v.array(v.string()), v.includes(`admin`), v.length(1)),
+      v.pipe(v.array(v.string()), v.includes(`admin`), v.length(4)),
+      v.pipe(v.array(v.string()), v.minLength(3), v.includes(`admin`)),
+      v.pipe(v.array(v.string()), v.includes(`admin`), v.maxLength(2)),
+      v.pipe(v.array(v.string()), v.nonEmpty(), v.includes(`admin`)),
+      // More required elements than the default length range holds.
+      v.pipe(
+        v.array(v.number()),
+        ...([1, 2, 3, 4, 5, 6, 7].map((n) => v.includes(n)) as [
+          v.IncludesAction<number[], number, undefined>
+        ])
+      ),
+      // The same requirement twice needs one element, not two.
+      v.pipe(
+        v.array(v.string()),
+        v.includes(`a`),
+        v.includes(`a`),
+        v.length(1)
+      ),
+      v.pipeAsync(v.arrayAsync(v.string()), v.includes(`admin`))
+    ] as (v.GenericSchema | v.GenericSchemaAsync)[])(
+      `contains the required elements within the length bounds (%#)`,
+      { repeats: 20 },
+      async (schema) => {
+        const { mock, warnings } = captureWarnings();
+        const result = mock(schema);
+        await expect(v.parseAsync(schema, result)).resolves.toStrictEqual(
+          result
+        );
+        expect(warnings).toEqual([]);
+      }
+    );
+
+    it(`still mocks the other elements from the item schema`, () => {
+      const schema = v.pipe(
+        v.array(v.picklist([`a`, `b`])),
+        v.includes(`a`),
+        v.length(20)
+      );
+      expect(new Set(new Valimock({ seed: 1 }).mock(schema))).toEqual(
+        new Set([`a`, `b`])
+      );
+    });
+
+    it.each([
+      [v.pipe(v.array(v.string()), v.empty(), v.includes(`a`)), `includes`],
+      [
+        v.pipe(v.array(v.string()), v.maxLength(0), v.includes(`a`)),
+        `includes`
+      ],
+      [
+        v.pipe(
+          v.array(v.string()),
+          v.length(1),
+          v.includes(`a`),
+          v.includes(`b`)
+        ),
+        `includes`
+      ],
+      [
+        v.pipe(v.array(v.string()), v.minLength(5), v.maxLength(2)),
+        `min_length`
+      ]
+    ])(
+      `a contradictory pipe warns with the action it fails (%#)`,
+      (schema, type) => {
+        const { mock, warnings } = captureWarnings();
+        expect(v.safeParse(schema, mock(schema)).success).toBe(false);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toContain(`fails: ${type}`);
+      }
+    );
+
+    it(`warns when the item schema rejects or replaces the required element`, () => {
+      const { mock, warnings } = captureWarnings();
+      mock(v.pipe(v.array(v.pipe(v.string(), v.uuid())), v.includes(`a`)));
+      mock(
+        v.pipe(v.array(v.pipe(v.string(), v.toLowerCase())), v.includes(`A`))
+      );
+      expect(warnings).toEqual([
+        expect.stringContaining(`includes(a)`),
+        expect.stringContaining(`includes(A)`)
+      ]);
+    });
   });
 
   describe(`property-based`, () => {

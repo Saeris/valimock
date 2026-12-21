@@ -168,7 +168,7 @@ jsdom). The `onWarn` sink surfaces a notice in those cases.
 
 | `empty` | `includes` | `length` | `maxLength` | `minLength` | `nonEmpty` |
 | :-----: | :--------: | :------: | :---------: | :---------: | :--------: |
-|    ✔    |     ❌     |    ✔     |      ✔      |      ✔      |     ✔      |
+|    ✔    |     ✔      |    ✔     |      ✔      |      ✔      |     ✔      |
 
 #### Set
 
