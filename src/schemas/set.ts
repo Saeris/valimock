@@ -10,7 +10,7 @@ import {
 } from "../utils/bounds.js";
 import { readNumber } from "../utils/readRequirement.js";
 import { walkPipe } from "../utils/walkPipe.js";
-import { unhandledValidation } from "../utils/warnings.js";
+import { unhandledAction } from "../utils/warnings.js";
 import type { Schema, SchemaMaybeWithPipe, SyncSchema } from "../types.js";
 
 /**
@@ -80,8 +80,8 @@ export const generateSet = (
     forbiddenSizes: new Set()
   };
 
-  walkPipe(schema, ctx, handlers, (type) =>
-    options.onWarn?.(unhandledValidation(`set`, type))
+  walkPipe(schema, ctx, handlers, (type, kind) =>
+    options.onWarn?.(unhandledAction(`set`, type, kind))
   );
   reconcileBounds(ctx.bounds);
 

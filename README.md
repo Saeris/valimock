@@ -224,24 +224,20 @@ Sizes are counted the way Valibot counts them: UTF-16 code units for the `length
 
 #### String transformations
 
-| `normalize` | `toCamelCase` | `toKebabCase` | `toLowerCase` | `toMaxValue` | `toMinValue` | `toPascalCase` | `toSnakeCase` | `toUpperCase` | `trim` | `trimEnd` | `trimStart` |
-| :---------: | :-----------: | :-----------: | :-----------: | :----------: | :----------: | :------------: | :-----------: | :-----------: | :----: | :-------: | :---------: |
-|      ✔      |       ✔       |       ✔       |       ✔       |      ✔       |      ✔       |       ✔        |       ✔       |       ✔       |   ✔    |     ✔     |      ✔      |
+| `normalize` | `toCamelCase` | `toKebabCase` | `toLowerCase` | `toMaxValue` | `toMinValue` | `toPascalCase` | `toSnakeCase` | `toString` | `toUpperCase` | `trim` | `trimEnd` | `trimStart` |
+| :---------: | :-----------: | :-----------: | :-----------: | :----------: | :----------: | :------------: | :-----------: | :--------: | :-----------: | :----: | :-------: | :---------: |
+|      ✔      |       ✔       |       ✔       |       ✔       |      ✔       |      ✔       |       ✔        |       ✔       |     ✔      |       ✔       |   ✔    |     ✔     |      ✔      |
 
 Valimock returns the pipe's output, and `parse` has to hand that value back unchanged, so a mock for a transforming pipe is a value each transformation leaves as it is: lowercase for `toLowerCase`, already snake_case for `toSnakeCase`, at least the requirement for `toMinValue`. Valimock applies the transformation with Valibot's own code to get there. A format value is transformed only when the format action still accepts the result (an email lowercases cleanly; a BIC does not), otherwise generation retries.
 
 Not supported (string), because no general strategy exists:
 
-- `check` and `rawCheck` run an arbitrary predicate; Valimock warns and ignores them. `guard` does the same but is typed as a transformation, so it is ignored without a warning. Give such a field a `stringMap` or `customMocks` entry.
-- `transform` and `rawTransform` run arbitrary code, `toNumber`, `toBigint`, `toBoolean`, `toDate`, `parseJson` and `parseBoolean` change the output type, and `stringifyJson` always adds quotes, so no string comes back from `parse` unchanged. Valimock ignores these without a warning, as it does every transformation it does not handle.
+- `check`, `rawCheck` and `guard` run an arbitrary predicate. Give such a field a `stringMap` or `customMocks` entry.
+- `transform` and `rawTransform` run arbitrary code, `toNumber`, `toBigint`, `toBoolean`, `toDate`, `parseJson` and `parseBoolean` change the output type, and `stringifyJson` always adds quotes, so no string comes back from `parse` unchanged.
 
 (`notEntries` is an object action and does not apply to strings.)
 
-When Valimock encounters an action it doesn't know how to handle inside a
-string pipe, it emits an `onWarn` notice and ignores the action — the
-generated value satisfies the rest of the constraints but may not match
-the unhandled one. Override `options.onWarn` to route those notices into
-your test reporter or set `throwOnUnknownType: true` for strict mode.
+When Valimock encounters a validation or transformation it doesn't know how to handle in a pipe, of any schema type, it emits an `onWarn` notice (`Unhandled string transformation: transform`) and ignores the action: the generated value satisfies the rest of the constraints but may not match the unhandled one. `brand`, `flavor`, `readonly` and metadata actions never change a value, so they are silent. Override `options.onWarn` to route those notices into your test reporter, or throw from it for strict mode; `throwOnUnknownType` covers schema types only.
 
 ## 🤝 Contributing
 

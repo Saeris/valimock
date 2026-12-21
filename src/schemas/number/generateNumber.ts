@@ -2,7 +2,7 @@ import type { Faker } from "@faker-js/faker";
 import type * as v from "valibot";
 import { makeBounds } from "../../utils/bounds.js";
 import { walkPipe } from "../../utils/walkPipe.js";
-import { unhandledValidation } from "../../utils/warnings.js";
+import { unhandledAction } from "../../utils/warnings.js";
 import type { SchemaMaybeWithPipe } from "../../types.js";
 import {
   knownNumberActionTypes,
@@ -65,9 +65,9 @@ export const generateNumber = (
     warnings: []
   };
 
-  walkPipe(schema, ctx, numberActionHandlers, (type) => {
+  walkPipe(schema, ctx, numberActionHandlers, (type, kind) => {
     if (!knownNumberActionTypes.has(type)) {
-      ctx.warnings.push(unhandledValidation(`number`, type));
+      ctx.warnings.push(unhandledAction(`number`, type, kind));
     }
   });
   resolveBounds(ctx);

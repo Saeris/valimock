@@ -59,7 +59,9 @@ export const numberActionHandlers: Record<string, NumberActionHandler> = {
   },
   finite: (ctx) => {
     ctx.isFinite = true;
-  }
+  },
+  // Converting a number to a number changes nothing.
+  to_number: () => {}
 };
 
 export const knownNumberActionTypes = new Set<string>(

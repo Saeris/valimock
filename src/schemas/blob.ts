@@ -9,7 +9,7 @@ import {
 } from "../utils/bounds.js";
 import { readNumber, readRequirement } from "../utils/readRequirement.js";
 import { walkPipe } from "../utils/walkPipe.js";
-import { unhandledValidation } from "../utils/warnings.js";
+import { unhandledAction } from "../utils/warnings.js";
 import type { SchemaMaybeWithPipe } from "../types.js";
 
 /**
@@ -91,8 +91,8 @@ export const generateBlob = (
     mimeTypes: undefined
   };
 
-  walkPipe(schema, ctx, handlers, (type) =>
-    options.onWarn?.(unhandledValidation(`blob`, type))
+  walkPipe(schema, ctx, handlers, (type, kind) =>
+    options.onWarn?.(unhandledAction(`blob`, type, kind))
   );
   reconcileBounds(ctx.bounds);
 

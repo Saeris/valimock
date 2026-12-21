@@ -10,7 +10,7 @@ import {
 import { checksFor, failedActions } from "../utils/failedActions.js";
 import { readNumber, readRequirement } from "../utils/readRequirement.js";
 import { walkPipe } from "../utils/walkPipe.js";
-import { unhandledValidation, unsatisfiedActions } from "../utils/warnings.js";
+import { unhandledAction, unsatisfiedActions } from "../utils/warnings.js";
 import type { Schema, SchemaMaybeWithPipe, SyncSchema } from "../types.js";
 
 /**
@@ -98,8 +98,8 @@ export const generateArray = (
     required: new Set()
   };
 
-  walkPipe(schema, ctx, handlers, (type) =>
-    options.onWarn?.(unhandledValidation(`array`, type))
+  walkPipe(schema, ctx, handlers, (type, kind) =>
+    options.onWarn?.(unhandledAction(`array`, type, kind))
   );
 
   const { bounds, required } = ctx;

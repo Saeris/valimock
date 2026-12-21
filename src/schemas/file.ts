@@ -9,7 +9,7 @@ import {
 } from "../utils/bounds.js";
 import { readNumber, readRequirement } from "../utils/readRequirement.js";
 import { walkPipe } from "../utils/walkPipe.js";
-import { unhandledValidation } from "../utils/warnings.js";
+import { unhandledAction } from "../utils/warnings.js";
 import type { SchemaMaybeWithPipe } from "../types.js";
 
 /**
@@ -90,8 +90,8 @@ export const generateFile = (
     mimeTypes: undefined
   };
 
-  walkPipe(schema, ctx, handlers, (type) =>
-    options.onWarn?.(unhandledValidation(`file`, type))
+  walkPipe(schema, ctx, handlers, (type, kind) =>
+    options.onWarn?.(unhandledAction(`file`, type, kind))
   );
   reconcileBounds(ctx.bounds);
 

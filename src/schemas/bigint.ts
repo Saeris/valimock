@@ -2,7 +2,7 @@ import type { Faker } from "@faker-js/faker";
 import type * as v from "valibot";
 import { readArray, readBigint } from "../utils/readRequirement.js";
 import { walkPipe } from "../utils/walkPipe.js";
-import { unhandledValidation } from "../utils/warnings.js";
+import { unhandledAction } from "../utils/warnings.js";
 import type { SchemaMaybeWithPipe } from "../types.js";
 
 /**
@@ -80,7 +80,9 @@ const handlers = {
       const next = b - 1n;
       ctx.max = ctx.max === undefined ? next : ctx.max < next ? ctx.max : next;
     }
-  }
+  },
+  // Converting a bigint to a bigint changes nothing.
+  to_bigint: (): void => {}
 };
 
 export const generateBigint = (
@@ -93,8 +95,8 @@ export const generateBigint = (
     min: undefined,
     max: undefined
   };
-  walkPipe(schema, ctx, handlers, (type) =>
-    options.onWarn?.(unhandledValidation(`bigint`, type))
+  walkPipe(schema, ctx, handlers, (type, kind) =>
+    options.onWarn?.(unhandledAction(`bigint`, type, kind))
   );
 
   if (ctx.exactValue !== undefined) return ctx.exactValue;

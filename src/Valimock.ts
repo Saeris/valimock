@@ -8,6 +8,7 @@ import { generateBigint } from "./schemas/bigint.js";
 import { generateBlob } from "./schemas/blob.js";
 import { generateDate } from "./schemas/date.js";
 import { generateFile } from "./schemas/file.js";
+import { generateFunction } from "./schemas/function.js";
 import { generateIntersect } from "./schemas/intersect.js";
 import { generateMap } from "./schemas/map.js";
 import { generateNumber } from "./schemas/number/generateNumber.js";
@@ -25,6 +26,8 @@ import type {
 import { generateTuple } from "./schemas/tuple.js";
 import { generateUnion } from "./schemas/union.js";
 import { generateVariant } from "./schemas/variant.js";
+import { walkPipe } from "./utils/walkPipe.js";
+import { unhandledAction } from "./utils/warnings.js";
 import type {
   Schema,
   SchemaMaybeWithPipe,
@@ -201,6 +204,18 @@ const isNestedRequired = (
   ![`!null`, `(!null & !undefined)`, `!undefined`].includes(val.expects) &&
   Object.hasOwn(val, `wrapped`);
 
+/** Schema types whose generator reads the pipe itself. */
+const READS_OWN_PIPE = new Set([
+  `array`,
+  `bigint`,
+  `blob`,
+  `date`,
+  `file`,
+  `function`,
+  `number`,
+  `set`
+]);
+
 export class Valimock {
   options: ValimockOptions = {
     faker: defaultFaker,
@@ -368,6 +383,16 @@ export class Valimock {
       }
       const handler = this.#schemaHandlers.get(schema.type);
       if (handler) {
+        // A sync union parses its mock with the whole pipe, so it needs no notice.
+        if (
+          `pipe` in schema &&
+          !READS_OWN_PIPE.has(schema.type) &&
+          (schema.type !== `union` || schema.async)
+        ) {
+          walkPipe(schema, undefined, {}, (type, kind) =>
+            this.options.onWarn(unhandledAction(schema.type, type, kind))
+          );
+        }
         // The handler map is type-erased to `(schema: never) => unknown` so
         // handlers with different concrete schema types share one value type;
         // the dispatch boundary requires `as never` to satisfy that parameter.
@@ -764,12 +789,15 @@ export class Valimock {
     throw new MockError(`never`);
   };
 
-  #mockFunction =
-    (
-      _schema: v.FunctionSchema<v.ErrorMessage<v.FunctionIssue> | undefined>
-    ): ((...args: unknown[]) => unknown) =>
-    (..._args: unknown[]): unknown =>
-      undefined;
+  #mockFunction = (
+    schema: SchemaMaybeWithPipe<
+      v.FunctionSchema<v.ErrorMessage<v.FunctionIssue> | undefined>
+    >
+  ): ((...args: unknown[]) => unknown) =>
+    generateFunction(schema, {
+      onWarn: this.options.onWarn,
+      mockItem: (item) => this.#mock(item)
+    });
 
   #mockSymbol = (
     _schema: v.SymbolSchema<v.ErrorMessage<v.SymbolIssue> | undefined>

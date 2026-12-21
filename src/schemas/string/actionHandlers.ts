@@ -178,6 +178,7 @@ export const actionHandlers: Record<string, ActionHandler> = {
 
   // ── String-to-string transformations ──────────────────────────────────
   // Valimock returns the pipe's output, and `parse` must hand it back unchanged, so the mock has to be a value each of these leaves as it is.
+  to_string: addTransform,
   trim: addTransform,
   trim_start: addTransform,
   trim_end: addTransform,

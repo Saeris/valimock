@@ -1,7 +1,7 @@
 import RandExp from "randexp";
 import { runAction } from "../../utils/runAction.js";
 import { walkPipe } from "../../utils/walkPipe.js";
-import { unhandledValidation } from "../../utils/warnings.js";
+import { unhandledAction } from "../../utils/warnings.js";
 import { actionHandlers } from "./actionHandlers.js";
 import { formatGenerators } from "./formatGenerators.js";
 import {
@@ -38,8 +38,8 @@ export const collectConstraints = (
   ctx: StringContext,
   handlers: Record<string, ActionHandler> = actionHandlers
 ): undefined => {
-  walkPipe(ctx.schema, ctx, handlers, (type) => {
-    ctx.warnings.push(unhandledValidation(`string`, type));
+  walkPipe(ctx.schema, ctx, handlers, (type, kind) => {
+    ctx.warnings.push(unhandledAction(`string`, type, kind));
   });
   return undefined;
 };
