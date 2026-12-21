@@ -162,37 +162,77 @@ For environment-dependent schemas (`blob`, `file`, `function`, `promise`,
 global isn't available (e.g. `Blob` / `File` outside Node ≥18 / browsers /
 jsdom). The `onWarn` sink surfaces a notice in those cases.
 
-### Validations
+### Actions
 
 #### Array
 
-| `empty` | `includes` | `length` | `maxLength` | `minLength` | `nonEmpty` |
-| :-----: | :--------: | :------: | :---------: | :---------: | :--------: |
-|    ✔    |     ✔      |    ✔     |      ✔      |      ✔      |     ✔      |
+| `checkItems` | `empty` | `everyItem` | `excludes` | `filterItems` | `includes` | `length` | `maxLength` | `minLength` | `nonEmpty` | `notLength` | `someItem` | `sortItems` |
+| :----------: | :-----: | :---------: | :--------: | :-----------: | :--------: | :------: | :---------: | :---------: | :--------: | :---------: | :--------: | :---------: |
+|      ⚠       |    ✔    |      ⚠      |     ✔      |       ⚠       |     ✔      |    ✔     |      ✔      |      ✔      |     ✔      |      ✔      |     ⚠      |      ✔      |
 
-#### Set
+Items are mocked until one passes the predicates (⚠), up to 256 discarded items per array; a predicate that almost no value of the item schema passes runs out and warns. `mapItems`, `findItem` and `reduceItems` run arbitrary code or replace the array, so they are not supported.
 
-| `size` | `minSize` | `maxSize` | `notSize` |
-| :----: | :-------: | :-------: | :-------: |
-|   ✔    |     ✔     |     ✔     |     ✔     |
+#### Tuple
+
+| `checkItems` | `empty` | `everyItem` | `excludes` | `includes` | `length` | `maxLength` | `minLength` | `nonEmpty` | `notLength` | `someItem` |
+| :----------: | :-----: | :---------: | :--------: | :--------: | :------: | :---------: | :---------: | :--------: | :---------: | :--------: |
+|      ⚠       |    ✔    |      ⚠      |     ⚠      |     ⚠      |    ✔     |      ✔      |      ✔      |     ✔      |      ✔      |     ⚠      |
+
+The declared items fix a tuple's length; only `looseTuple` and `tupleWithRest` grow to reach a longer one. Actions on the items (⚠) are met by mocking the whole tuple again, up to 64 times.
+
+#### Object and Record
+
+| `entries` | `maxEntries` | `minEntries` | `notEntries` |
+| :-------: | :----------: | :----------: | :----------: |
+|     ✔     |      ✔       |      ✔       |      ✔       |
+
+A record gets as many entries as the pipe allows closest to `recordKeysLength`. On an object, optional keys without a default are left out or filled in to reach the count, and `looseObject` and `objectWithRest` gain undeclared keys. `partialCheck` runs an arbitrary predicate and is not supported.
+
+#### Map and Set
+
+| `maxSize` | `minSize` | `notSize` | `size` |
+| :-------: | :-------: | :-------: | :----: |
+|     ✔     |     ✔     |     ✔     |   ✔    |
+
+#### Blob and File
+
+| `maxSize` | `mimeType` | `minSize` | `notSize` | `size` |
+| :-------: | :--------: | :-------: | :-------: | :----: |
+|     ✔     |     ✔      |     ✔     |     ✔     |   ✔    |
 
 #### BigInt
 
-| `gtValue` | `ltValue` | `maxValue` | `minValue` | `value` | `values` |
-| :-------: | :-------: | :--------: | :--------: | :-----: | :------: |
-|     ✔     |     ✔     |     ✔      |     ✔      |    ✔    |    ✔     |
+| `gtValue` | `ltValue` | `maxValue` | `minValue` | `multipleOf` | `notValue` | `notValues` | `toBigint` | `toMaxValue` | `toMinValue` | `value` | `values` |
+| :-------: | :-------: | :--------: | :--------: | :----------: | :--------: | :---------: | :--------: | :----------: | :----------: | :-----: | :------: |
+|     ✔     |     ✔     |     ✔      |     ✔      |      ✔       |     ✔      |      ✔      |     ✔      |      ✔       |      ✔       |    ✔    |    ✔     |
 
 #### Date
 
-| `maxValue` | `minValue` | `value` |
-| :--------: | :--------: | :-----: |
-|     ✔      |     ✔      |    ✔    |
+| `gtValue` | `ltValue` | `maxValue` | `minValue` | `notValue` | `notValues` | `toDate` | `toMaxValue` | `toMinValue` | `value` | `values` |
+| :-------: | :-------: | :--------: | :--------: | :--------: | :---------: | :------: | :----------: | :----------: | :-----: | :------: |
+|     ✔     |     ✔     |     ✔      |     ✔      |     ✔      |      ✔      |    ✔     |      ✔       |      ✔       |    ✔    |    ✔     |
 
 #### Number
 
-| `finite` | `gtValue` | `integer` | `ltValue` | `maxValue` | `minValue` | `multipleOf` | `notValue` | `notValues` | `safeInteger` | `value` | `values` |
-| :------: | :-------: | :-------: | :-------: | :--------: | :--------: | :----------: | :--------: | :---------: | :-----------: | :-----: | :------: |
-|    ✔     |     ✔     |     ✔     |     ✔     |     ✔      |     ✔      |      ✔       |     ✔      |      ✔      |       ✔       |    ✔    |    ✔     |
+| `finite` | `gtValue` | `integer` | `ltValue` | `maxValue` | `minValue` | `multipleOf` | `notValue` | `notValues` | `safeInteger` | `toMaxValue` | `toMinValue` | `toNumber` | `value` | `values` |
+| :------: | :-------: | :-------: | :-------: | :--------: | :--------: | :----------: | :--------: | :---------: | :-----------: | :----------: | :----------: | :--------: | :-----: | :------: |
+|    ✔     |     ✔     |     ✔     |     ✔     |     ✔      |     ✔      |      ✔       |     ✔      |      ✔      |       ✔       |      ✔       |      ✔       |     ✔      |    ✔    |    ✔     |
+
+#### Boolean, Enum and Picklist
+
+| `check` | `gtValue` | `guard` | `ltValue` | `maxValue` | `minValue` | `notValue` | `notValues` | `toBoolean` | `toMaxValue` | `toMinValue` | `toNumber` | `toString` | `value` | `values` |
+| :-----: | :-------: | :-----: | :-------: | :--------: | :--------: | :--------: | :---------: | :---------: | :----------: | :----------: | :--------: | :--------: | :-----: | :------: |
+|    ✔    |     ✔     |    ✔    |     ✔     |     ✔      |     ✔      |     ✔      |      ✔      |      ✔      |      ✔       |      ✔       |     ✔      |     ✔      |    ✔    |    ✔     |
+
+These schemas have few possible values, so each action filters the list with Valibot's own code, `check` and `guard` predicates included.
+
+#### Function
+
+| `args` | `returns` |
+| :----: | :-------: |
+|   ✔    |     ✔     |
+
+The mock function ignores its arguments and returns a mock of the `returns` schema.
 
 #### String
 
@@ -236,6 +276,13 @@ Not supported (string), because no general strategy exists:
 - `transform` and `rawTransform` run arbitrary code, `toNumber`, `toBigint`, `toBoolean`, `toDate`, `parseJson` and `parseBoolean` change the output type, and `stringifyJson` always adds quotes, so no string comes back from `parse` unchanged.
 
 (`notEntries` is an object action and does not apply to strings.)
+
+#### Not supported on any schema
+
+- `check`, `rawCheck`, `partialCheck` and `guard` run an arbitrary predicate over the whole value, so there is no general way to satisfy them. The exceptions are `boolean`, `enum` and `picklist`, whose few values can all be tried, and a sync `union`, whose mock is parsed with the whole pipe and retried.
+- `transform`, `rawTransform`, `mapItems`, `reduceItems` and `findItem` run arbitrary code, and `parseJson`, `parseBoolean`, `stringifyJson` and the `toX` conversions to another type change the value. The mock is the pipe's output, and `parse` would transform it a second time.
+- Async predicates (`checkAsync`, `checkItemsAsync`, ...) and `awaitAsync`, because `mock()` is synchronous.
+- Schema types without a table above (`any`, `unknown`, `literal`, `lazy`, `intersect`, `variant`, `instance`, the nullable and optional wrappers, ...) ignore the actions piped onto the schema itself. Pipe onto the wrapped schema or the option instead where you can.
 
 When Valimock encounters a validation or transformation it doesn't know how to handle in a pipe, of any schema type, it emits an `onWarn` notice (`Unhandled string transformation: transform`) and ignores the action: the generated value satisfies the rest of the constraints but may not match the unhandled one. `brand`, `flavor`, `readonly` and metadata actions never change a value, so they are silent. Override `options.onWarn` to route those notices into your test reporter, or throw from it for strict mode; `throwOnUnknownType` covers schema types only.
 

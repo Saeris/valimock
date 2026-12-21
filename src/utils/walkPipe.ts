@@ -15,6 +15,9 @@ const TYPE_ONLY = new Set([`brand`, `flavor`, `readonly`]);
  * `integer` action, so the walk descends into any pipe item that is itself
  * a piped schema. Actions are still visited in the order Valibot runs them.
  *
+ * A handler returns `false` for an action it cannot honor after all, such as an
+ * async predicate, which is then reported like an unknown one.
+ *
  * The dispatch order matches Valibot's own action order on the pipe, which
  * matters when later actions narrow or override earlier ones (e.g. `length`
  * coming after `minLength`).
@@ -24,7 +27,7 @@ export const walkPipe = <Ctx>(
   ctx: Ctx,
   handlers: Record<
     string,
-    (ctx: Ctx, action: v.GenericPipeItem | v.GenericPipeItemAsync) => void
+    (ctx: Ctx, action: v.GenericPipeItem | v.GenericPipeItemAsync) => unknown
   >,
   onUnknown?: (type: string, kind: string) => void
 ): Ctx => {
@@ -38,9 +41,13 @@ export const walkPipe = <Ctx>(
         }
         continue;
       }
-      if (action.type in handlers) {
-        handlers[action.type](ctx, action);
-      } else if (action.kind !== `metadata` && !TYPE_ONLY.has(action.type)) {
+      const handled =
+        action.type in handlers && handlers[action.type](ctx, action) !== false;
+      if (
+        !handled &&
+        action.kind !== `metadata` &&
+        !TYPE_ONLY.has(action.type)
+      ) {
         onUnknown?.(action.type, action.kind);
       }
     }

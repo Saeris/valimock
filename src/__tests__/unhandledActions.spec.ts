@@ -69,10 +69,10 @@ describe(`actions Valimock cannot handle`, () => {
     mock(
       v.pipeAsync(
         schema,
-        v.check(() => false)
+        v.rawCheck(() => {})
       )
     );
-    expect(warnings).toEqual([`Unhandled ${type} validation: check`]);
+    expect(warnings).toEqual([`Unhandled ${type} validation: raw_check`]);
   });
 
   it(`a guard warns although Valibot types it as a transformation`, () => {

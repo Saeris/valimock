@@ -6,6 +6,7 @@ import * as v from "valibot";
 import { generateArray } from "./schemas/array.js";
 import { generateBigint } from "./schemas/bigint.js";
 import { generateBlob } from "./schemas/blob.js";
+import { generateChoice } from "./schemas/choice.js";
 import { generateDate } from "./schemas/date.js";
 import { generateFile } from "./schemas/file.js";
 import { generateFunction } from "./schemas/function.js";
@@ -209,11 +210,24 @@ const READS_OWN_PIPE = new Set([
   `array`,
   `bigint`,
   `blob`,
+  `boolean`,
   `date`,
+  `enum`,
   `file`,
   `function`,
+  `loose_object`,
+  `loose_tuple`,
+  `map`,
   `number`,
-  `set`
+  `object`,
+  `object_with_rest`,
+  `picklist`,
+  `record`,
+  `set`,
+  `strict_object`,
+  `strict_tuple`,
+  `tuple`,
+  `tuple_with_rest`
 ]);
 
 export class Valimock {
@@ -456,7 +470,12 @@ export class Valimock {
     schema: SchemaMaybeWithPipe<
       v.BooleanSchema<v.ErrorMessage<v.BooleanIssue> | undefined>
     >
-  ): v.InferOutput<typeof schema> => this.options.faker.datatype.boolean();
+  ): v.InferOutput<typeof schema> =>
+    generateChoice(schema, {
+      faker: this.options.faker,
+      onWarn: this.options.onWarn,
+      choices: [true, false]
+    });
 
   #mockDate = (
     schema: SchemaMaybeWithPipe<
@@ -474,7 +493,11 @@ export class Valimock {
       v.ErrorMessage<v.PicklistIssue> | undefined
     >
   ): v.InferOutput<typeof schema> =>
-    this.options.faker.helpers.arrayElement(schema.options);
+    generateChoice(schema, {
+      faker: this.options.faker,
+      onWarn: this.options.onWarn,
+      choices: schema.options
+    });
 
   #mockIntersect = (
     schema: v.IntersectSchema<
@@ -516,9 +539,11 @@ export class Valimock {
   #mockEnum = (
     schema: v.EnumSchema<v.Enum, v.ErrorMessage<v.EnumIssue> | undefined>
   ): v.InferOutput<typeof schema> =>
-    this.options.faker.helpers.arrayElement(
-      this.#getValidEnumValues(schema.enum)
-    );
+    generateChoice(schema, {
+      faker: this.options.faker,
+      onWarn: this.options.onWarn,
+      choices: this.#getValidEnumValues(schema.enum)
+    });
 
   #mockRequired = <TSchema extends MaybeRequiredSchema<Schema | SyncSchema>>(
     schema: RequiredSchema<TSchema>
@@ -599,6 +624,8 @@ export class Valimock {
         >
   ): v.InferOutput<typeof schema> =>
     generateObject(schema, {
+      faker: this.options.faker,
+      onWarn: this.options.onWarn,
       mockItem: (s, key) => this.#mock(s, key)
     });
 
@@ -645,6 +672,7 @@ export class Valimock {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     generateRecord(schema, {
       entriesLength: this.options.recordKeysLength,
+      onWarn: this.options.onWarn,
       mockItem: (item) => this.#mock(item)
     }) as v.InferOutput<typeof schema>;
 
@@ -720,6 +748,7 @@ export class Valimock {
         >
   ): v.InferOutput<typeof schema> =>
     generateTuple(schema, {
+      onWarn: this.options.onWarn,
       mockItem: (item) => this.#mock(item)
     });
 

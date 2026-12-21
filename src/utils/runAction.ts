@@ -39,5 +39,8 @@ export const holds = (
       output.every((item, i) => Object.is(item, value[i]))
     );
   }
+  if (value instanceof Date && result.value instanceof Date) {
+    return value.getTime() === result.value.getTime();
+  }
   return Object.is(result.value, value);
 };
