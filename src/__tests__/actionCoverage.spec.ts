@@ -166,7 +166,6 @@ describe.each(Object.entries(cases))(`%s actions`, (_name, schemas) => {
       const { mock, warnings } = captureWarnings();
       for (let i = 0; i < 40; i++) {
         const result = mock(schema);
-        // oxlint-disable-next-line no-await-in-loop -- each mock is checked before the next one is made
         const parsed = await v.safeParseAsync(schema, result);
         expect(parsed.issues).toBeUndefined();
         expect(parsed.output).toStrictEqual(result);
