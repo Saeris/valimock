@@ -6,8 +6,10 @@ import * as v from "valibot";
 import { generateArray } from "./schemas/array.js";
 import { generateBigint } from "./schemas/bigint.js";
 import { generateBlob } from "./schemas/blob.js";
+import { generateChoice } from "./schemas/choice.js";
 import { generateDate } from "./schemas/date.js";
 import { generateFile } from "./schemas/file.js";
+import { generateFunction } from "./schemas/function.js";
 import { generateIntersect } from "./schemas/intersect.js";
 import { generateMap } from "./schemas/map.js";
 import { generateNumber } from "./schemas/number/generateNumber.js";
@@ -25,6 +27,8 @@ import type {
 import { generateTuple } from "./schemas/tuple.js";
 import { generateUnion } from "./schemas/union.js";
 import { generateVariant } from "./schemas/variant.js";
+import { walkPipe } from "./utils/walkPipe.js";
+import { unhandledAction } from "./utils/warnings.js";
 import type {
   Schema,
   SchemaMaybeWithPipe,
@@ -201,6 +205,31 @@ const isNestedRequired = (
   ![`!null`, `(!null & !undefined)`, `!undefined`].includes(val.expects) &&
   Object.hasOwn(val, `wrapped`);
 
+/** Schema types whose generator reads the pipe itself. */
+const READS_OWN_PIPE = new Set([
+  `array`,
+  `bigint`,
+  `blob`,
+  `boolean`,
+  `date`,
+  `enum`,
+  `file`,
+  `function`,
+  `loose_object`,
+  `loose_tuple`,
+  `map`,
+  `number`,
+  `object`,
+  `object_with_rest`,
+  `picklist`,
+  `record`,
+  `set`,
+  `strict_object`,
+  `strict_tuple`,
+  `tuple`,
+  `tuple_with_rest`
+]);
+
 export class Valimock {
   options: ValimockOptions = {
     faker: defaultFaker,
@@ -368,6 +397,16 @@ export class Valimock {
       }
       const handler = this.#schemaHandlers.get(schema.type);
       if (handler) {
+        // A sync union parses its mock with the whole pipe, so it needs no notice.
+        if (
+          `pipe` in schema &&
+          !READS_OWN_PIPE.has(schema.type) &&
+          (schema.type !== `union` || schema.async)
+        ) {
+          walkPipe(schema, undefined, {}, (type, kind) =>
+            this.options.onWarn(unhandledAction(schema.type, type, kind))
+          );
+        }
         // The handler map is type-erased to `(schema: never) => unknown` so
         // handlers with different concrete schema types share one value type;
         // the dispatch boundary requires `as never` to satisfy that parameter.
@@ -431,7 +470,12 @@ export class Valimock {
     schema: SchemaMaybeWithPipe<
       v.BooleanSchema<v.ErrorMessage<v.BooleanIssue> | undefined>
     >
-  ): v.InferOutput<typeof schema> => this.options.faker.datatype.boolean();
+  ): v.InferOutput<typeof schema> =>
+    generateChoice(schema, {
+      faker: this.options.faker,
+      onWarn: this.options.onWarn,
+      choices: [true, false]
+    });
 
   #mockDate = (
     schema: SchemaMaybeWithPipe<
@@ -449,7 +493,11 @@ export class Valimock {
       v.ErrorMessage<v.PicklistIssue> | undefined
     >
   ): v.InferOutput<typeof schema> =>
-    this.options.faker.helpers.arrayElement(schema.options);
+    generateChoice(schema, {
+      faker: this.options.faker,
+      onWarn: this.options.onWarn,
+      choices: schema.options
+    });
 
   #mockIntersect = (
     schema: v.IntersectSchema<
@@ -491,9 +539,11 @@ export class Valimock {
   #mockEnum = (
     schema: v.EnumSchema<v.Enum, v.ErrorMessage<v.EnumIssue> | undefined>
   ): v.InferOutput<typeof schema> =>
-    this.options.faker.helpers.arrayElement(
-      this.#getValidEnumValues(schema.enum)
-    );
+    generateChoice(schema, {
+      faker: this.options.faker,
+      onWarn: this.options.onWarn,
+      choices: this.#getValidEnumValues(schema.enum)
+    });
 
   #mockRequired = <TSchema extends MaybeRequiredSchema<Schema | SyncSchema>>(
     schema: RequiredSchema<TSchema>
@@ -574,6 +624,8 @@ export class Valimock {
         >
   ): v.InferOutput<typeof schema> =>
     generateObject(schema, {
+      faker: this.options.faker,
+      onWarn: this.options.onWarn,
       mockItem: (s, key) => this.#mock(s, key)
     });
 
@@ -620,6 +672,7 @@ export class Valimock {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     generateRecord(schema, {
       entriesLength: this.options.recordKeysLength,
+      onWarn: this.options.onWarn,
       mockItem: (item) => this.#mock(item)
     }) as v.InferOutput<typeof schema>;
 
@@ -695,6 +748,7 @@ export class Valimock {
         >
   ): v.InferOutput<typeof schema> =>
     generateTuple(schema, {
+      onWarn: this.options.onWarn,
       mockItem: (item) => this.#mock(item)
     });
 
@@ -764,12 +818,15 @@ export class Valimock {
     throw new MockError(`never`);
   };
 
-  #mockFunction =
-    (
-      _schema: v.FunctionSchema<v.ErrorMessage<v.FunctionIssue> | undefined>
-    ): ((...args: unknown[]) => unknown) =>
-    (..._args: unknown[]): unknown =>
-      undefined;
+  #mockFunction = (
+    schema: SchemaMaybeWithPipe<
+      v.FunctionSchema<v.ErrorMessage<v.FunctionIssue> | undefined>
+    >
+  ): ((...args: unknown[]) => unknown) =>
+    generateFunction(schema, {
+      onWarn: this.options.onWarn,
+      mockItem: (item) => this.#mock(item)
+    });
 
   #mockSymbol = (
     _schema: v.SymbolSchema<v.ErrorMessage<v.SymbolIssue> | undefined>

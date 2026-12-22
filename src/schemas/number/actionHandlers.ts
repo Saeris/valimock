@@ -2,6 +2,20 @@ import { tightenMax, tightenMin, reconcileBounds } from "../../utils/bounds.js";
 import { readArray, readNumber } from "../../utils/readRequirement.js";
 import type { NumberActionHandler, NumberContext } from "./types.js";
 
+const setMin: NumberActionHandler = (ctx, action) => {
+  const req = readNumber(action);
+  if (req !== undefined) tightenMin(ctx.bounds, req);
+};
+
+const setMax: NumberActionHandler = (ctx, action) => {
+  const req = readNumber(action);
+  if (req !== undefined) tightenMax(ctx.bounds, req);
+};
+
+/** A step that always reaches a neighbouring double, so an exclusive bound excludes its own value at any magnitude. */
+const stepFrom = (value: number): number =>
+  Math.max(1, Math.abs(value)) * Number.EPSILON;
+
 /**
  * Registry of action handlers keyed by Valibot's action `type`. Adding support
  * for a new number action is one entry here. Two action shapes:
@@ -31,21 +45,18 @@ export const numberActionHandlers: Record<string, NumberActionHandler> = {
     );
     if (allowed) for (const v of allowed) ctx.forbidden.add(v);
   },
-  min_value: (ctx, action) => {
-    const req = readNumber(action);
-    if (req !== undefined) tightenMin(ctx.bounds, req);
-  },
-  max_value: (ctx, action) => {
-    const req = readNumber(action);
-    if (req !== undefined) tightenMax(ctx.bounds, req);
-  },
+  min_value: setMin,
+  max_value: setMax,
+  // Clamping leaves a value alone when it is already in range.
+  to_min_value: setMin,
+  to_max_value: setMax,
   gt_value: (ctx, action) => {
     const req = readNumber(action);
-    if (req !== undefined) tightenMin(ctx.bounds, req + Number.EPSILON);
+    if (req !== undefined) tightenMin(ctx.bounds, req + stepFrom(req));
   },
   lt_value: (ctx, action) => {
     const req = readNumber(action);
-    if (req !== undefined) tightenMax(ctx.bounds, req - Number.EPSILON);
+    if (req !== undefined) tightenMax(ctx.bounds, req - stepFrom(req));
   },
   multiple_of: (ctx, action) => {
     const req = readNumber(action);
@@ -59,7 +70,9 @@ export const numberActionHandlers: Record<string, NumberActionHandler> = {
   },
   finite: (ctx) => {
     ctx.isFinite = true;
-  }
+  },
+  // Converting a number to a number changes nothing.
+  to_number: () => {}
 };
 
 export const knownNumberActionTypes = new Set<string>(
