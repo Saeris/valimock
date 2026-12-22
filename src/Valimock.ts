@@ -418,7 +418,7 @@ export class Valimock {
       }
       // Schemas like `v.custom(...)` validate via an arbitrary user predicate
       // we can't introspect, so we have no general way to produce a satisfying
-      // value. Surface that explicitly (Rule 12 — fail loud) so callers can
+      // value. Surface that explicitly (fail loud) so callers can
       // route the case via `customMocks` instead of silently receiving undefined.
       this.options.onWarn(
         `No built-in mocker for schema type \`${schema.type}\`. ` +
@@ -834,9 +834,7 @@ export class Valimock {
 
   #mockPromise = async (
     _schema: v.PromiseSchema<v.ErrorMessage<v.PromiseIssue> | undefined>
-  ): Promise<unknown> =>
-    // oxlint-disable-next-line unicorn/no-useless-promise-resolve-reject -- conflicts with typescript/promise-function-async (needs `async`) and typescript/require-await (rejects an async arrow returning bare `undefined`); this is the only form all three accept
-    Promise.resolve(undefined);
+  ): Promise<unknown> => Promise.resolve(undefined);
 
   #mockUndefinedable = (
     schema:

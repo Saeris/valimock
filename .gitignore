@@ -92,7 +92,8 @@ cypress/e2e/build
 !.vercel/package.json
 
 # Claude Code local agent state
-.claude/
+.claude/*
+!.claude/skills/
 
 # CPU profiles emitted by scripts/profile.mjs
 profiles/

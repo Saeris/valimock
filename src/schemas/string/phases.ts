@@ -135,7 +135,7 @@ const countUnit = (value: string, unit: StringUnit): number => {
     // A surrogate pair is one code point; a lone surrogate counts as one.
     let count = value.length;
     for (let i = 0; i < value.length - 1; i++) {
-      if ((value.codePointAt(i) ?? 0) > 0xff_ff) {
+      if ((value.codePointAt(i) ?? 0) > 0xffff) {
         i++;
         count--;
       }
