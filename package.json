@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.4.0",
-    "@saeris/configs": "1.7.0",
+    "@saeris/configs": "1.8.1",
     "@types/node": "25.8.0",
     "@varlock/bumpy": "^1.7.0",
     "@vitest/coverage-v8": "catalog:",
@@ -62,8 +62,8 @@
     "valibot": ">= 0.30.0"
   },
   "resolutions": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-    "vitest": "5.1.1"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22"
